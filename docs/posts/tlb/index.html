@@ -430,7 +430,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="tlb-basic-algorithm.">TLB Basic Algorithm.</h2>
 <section id="virtual-address-space-and-physical-memory-layout" class="level3">
 <h3 class="anchored" data-anchor-id="virtual-address-space-and-physical-memory-layout">Virtual address space and physical memory layout</h3>
-<div id="6a854628" class="cell" data-execution_count="1">
+<div id="c02d9bfe" class="cell" data-execution_count="1">
 <details class="code-fold">
 <summary>Show the TLB and page table setup</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> attrs <span class="im">import</span> define</span>
@@ -482,7 +482,7 @@ window.Quarto = {
 </details>
 </div>
 <p>The python code snippet below shows a rough sketch of how hardware might handle a virtual address translation, assuming a simple linear page table and a hardware-managed TLB.</p>
-<div id="7eae1336" class="cell" data-execution_count="2">
+<div id="69f495a8" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>PTBR <span class="op">=</span> <span class="dv">0</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>VPN_MASK <span class="op">=</span> <span class="bn">0b11_0000</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>OFFSET_MASK <span class="op">=</span> <span class="bn">0b00_1111</span></span>
@@ -564,7 +564,50 @@ Accessed page_03 of address space
 <pre><code>        VPN | PFN | Other bits</code></pre>
 <p>Some new issues arise, when switching between processes(and hence address spaces). Specifically, the TLB contains virtual-to-physical translations that are only valid for the currently running process; these translations are not meaningful for other processes. As a result, when switching from one process to another, the hardware or OS must be carefull to ensure that the about to run process does not use translations from a previously run process. What should the hardware or OS do in order to solve this problem?</p>
 <p>One approach is to simply flush the TLB on context switches, thus emptying it before running the next process. On a hardware managed TLB, the flush could be enacted when the page-table base register is changed(note that the OS must change the PTBR on a context switch anyhow). In either case, the flush operation simply sets all the valid bits to <code>0</code>, essentially clearing the contents of the TLB.</p>
-<p>By flushing the TLB on each context switch, we now have a working solution, as a process will never accidentally encounter the wrong translations in the TLB. However, there is a cost: each time a process runs, it must incur TLB misses as it touches its data and code pages. If the OS</p>
+<p>By flushing the TLB on each context switch, we now have a working solution, as a process will never accidentally encounter the wrong translations in the TLB. However, there is a cost: each time a process runs, it must incur TLB misses as it touches its data and code pages. If the OS switches between processes frequently, this cost may be high.</p>
+<p>To reduce this overhead, some systems add hardware support to enable sharing of the TLB, across context switches. In particular, some hardware provides an address space identifier(ASID) field in the TLB. You can think of the ASID as a <strong>process identifier(PID)</strong>, but usually it has fewer bits.</p>
+<p>If we take our example TLB from above and add ASIDs, it is clear processes can readily share the TLB: only the ASID is needed to differentiate otherwise identical translations. Here is a depiction of a TLB with the added ASID field:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>VPN</th>
+<th>PFN</th>
+<th>valid</th>
+<th>prot</th>
+<th>ASID</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>10</td>
+<td>100</td>
+<td>1</td>
+<td>rwx</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>—</td>
+<td>—</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>10</td>
+<td>170</td>
+<td>1</td>
+<td>rwx</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>—</td>
+<td>—</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
 
 
 </section>
