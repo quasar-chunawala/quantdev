@@ -1,0 +1,123 @@
+---
+title: "The translation-lookaside buffer(TLB)"
+author: "`dev::author`"
+date: "2026-12-18"
+categories: [OS]      
+image: "cpp.jpg"
+toc: true
+toc-depth: 3
+jupyter: quantdev_pipx_kernel
+---
+
+# Introduction.
+
+The translation lookaside buffer(TLB) is a hardware **cache** of popular virtual-to-physical address translations. Upon each virtual memory reference, the hardware first checks the TLB to see if the desired translation is held therein; if so, the translation is performed quickly without having to consult the page table(which has all translations). Because of their tremendous performance impact, TLBs in a real sense make virtual memory possible.
+
+## TLB Basic Algorithm.
+
+### Virtual address space and physical memory layout
+
+```{python}
+#| code-fold: true
+#| code-summary: "Show the TLB and page table setup"
+from attrs import define
+
+@define
+class TLBEntry:
+    PFN: int
+    DirtyBit: int
+    PresentBit: int
+    ReadWriteBit : int
+    ValidBit: int
+    ProtectionBit: int
+
+@define
+class PageTableEntry:
+    PFN: int
+    DirtyBit: int
+    PresentBit: int
+    ReadWriteBit : int
+    ValidBit: int
+    ProtectionBit: int
+
+TLB = {
+    0: TLBEntry(3,0b0, 0b01, 0b00, 0b01, 0b01), # VPN 0 -> PFN 3
+}
+
+page_table = [
+    PageTableEntry(3,0b0, 0b01, 0b00, 0b01, 0b01), # VPN 0 -> PFN 3
+    PageTableEntry(7,0b0, 0b01, 0b00, 0b01, 0b01), # VPN 1 -> PFN 7
+    PageTableEntry(5,0b0, 0b01, 0b00, 0b01, 0b01), # VPN 2 -> PFN 5
+    PageTableEntry(2,0b0, 0b01, 0b00, 0b01, 0b01), # VPN 3 -> PFN 2
+]
+def access_memory(physical_address):
+    physical_memory = {
+        0: page_table,
+        32: "page_03 of address space",
+        48: "page_00 of address space",
+        80: "page_02 of address space",
+        112: "page_01 of address space"
+    }
+    return physical_memory[physical_address & ~OFFSET_MASK]
+
+def tlb_lookup(VPN):
+    if VPN in TLB:
+        return True, TLB[VPN]
+    else:
+        return False, None
+```
+
+The python code snippet below shows a rough sketch of how hardware might handle a virtual address translation, assuming a simple linear page table and a hardware-managed TLB. 
+
+```{python}
+PTBR = 0
+VPN_MASK = 0b11_0000
+OFFSET_MASK = 0b00_1111
+SHIFT = 4
+
+def fetch_virtual_address(virtual_address):
+    VPN = (virtual_address & VPN_MASK) >> SHIFT
+
+    success, tlb_entry = tlb_lookup(VPN);
+
+    if(success):
+        # TLB hit
+        print("TLB Hit")
+        if(tlb_entry.ProtectionBit == True):
+            
+            offset = virtual_address & OFFSET_MASK    
+            physical_address = (tlb_entry.PFN << SHIFT) | offset
+            print(f"Accessing page at {physical_address}")
+            print(f"Accessed {access_memory(physical_address)}")
+        else:
+            raise Exception("PROTECTION_FAULT")
+    else:
+        # TLB miss
+        print("TLB Miss")
+        # PTBR(Page Table Base Register) stores the physical address of the 
+        # per-process page table.
+        # PTE_address = PTBR + VPN * sizeof(PTE)
+        page_table_base_address = PTBR
+        page_table = access_memory(page_table_base_address)
+        PTE:PageTableEntry = page_table[VPN]
+
+        # Check if process can access the page
+        if(PTE.ValidBit == False):
+            raise Exception("SEGMENTATION_FAULT")
+        elif(PTE.ProtectionBit == False):
+            raise Exception("PROTECTION_FAULT")
+        else:
+            # Insert into TLB
+            TLB[VPN] = TLBEntry(PTE.PFN, PTE.DirtyBit, PTE.PresentBit, PTE.ReadWriteBit, PTE.ValidBit, PTE.ProtectionBit)
+            fetch_virtual_address(virtual_address)
+
+# Example: VA = 2-bit VPN | 4-bit offset
+for virtual_address in (0b00_0000, 0b01_0101, 0b01_0110, 0b11_1111):
+    print(f"VA {virtual_address:06b}")
+    fetch_virtual_address(virtual_address)
+    print()
+```
+
+The algorithm the hardware follows works like this: first, exctract the virtual page number(VPN) from the virtual address and check if the TLB holds a translation for this VPN. If it does, we have a **TLB hit**, which means the TLB holds the translation. Success! We can now extract the physical page frame number(PFN) from the relevant TLB entry, concatenate that onto the offset from the virtual address and form the desired physical address, and access memory, assuming protection checks do not fail.
+
+If the CPU does not find the translation in the TLB(a **TLB miss**)
