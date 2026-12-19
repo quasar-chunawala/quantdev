@@ -22,7 +22,7 @@
         "\n",
         "### Virtual address space and physical memory layout"
       ],
-      "id": "18b8bc5a"
+      "id": "cdef0062"
     },
     {
       "cell_type": "code",
@@ -68,6 +68,7 @@
         "        80: \"page_02 of address space\",\n",
         "        112: \"page_01 of address space\"\n",
         "    }\n",
+        "\n",
         "    return physical_memory[physical_address & ~OFFSET_MASK]\n",
         "\n",
         "def tlb_lookup(VPN):\n",
@@ -76,7 +77,7 @@
         "    else:\n",
         "        return False, None"
       ],
-      "id": "2c600873",
+      "id": "1669d53c",
       "execution_count": null,
       "outputs": []
     },
@@ -86,7 +87,7 @@
       "source": [
         "The python code snippet below shows a rough sketch of how hardware might handle a virtual address translation, assuming a simple linear page table and a hardware-managed TLB. "
       ],
-      "id": "2360f6b8"
+      "id": "a6357f9f"
     },
     {
       "cell_type": "code",
@@ -97,7 +98,7 @@
         "OFFSET_MASK = 0b00_1111\n",
         "SHIFT = 4\n",
         "\n",
-        "def fetch_virtual_address(virtual_address):\n",
+        "def fetch_data(virtual_address):\n",
         "    VPN = (virtual_address & VPN_MASK) >> SHIFT\n",
         "\n",
         "    success, tlb_entry = tlb_lookup(VPN);\n",
@@ -131,15 +132,15 @@
         "        else:\n",
         "            # Insert into TLB\n",
         "            TLB[VPN] = TLBEntry(PTE.PFN, PTE.DirtyBit, PTE.PresentBit, PTE.ReadWriteBit, PTE.ValidBit, PTE.ProtectionBit)\n",
-        "            fetch_virtual_address(virtual_address)\n",
+        "            fetch_data(virtual_address)\n",
         "\n",
         "# Example: VA = 2-bit VPN | 4-bit offset\n",
         "for virtual_address in (0b00_0000, 0b01_0101, 0b01_0110, 0b11_1111):\n",
-        "    print(f\"VA {virtual_address:06b}\")\n",
-        "    fetch_virtual_address(virtual_address)\n",
+        "    print(f\"Virtual address {virtual_address:06b}\")\n",
+        "    fetch_data(virtual_address)\n",
         "    print()"
       ],
-      "id": "0c76d506",
+      "id": "2cb7d61d",
       "execution_count": null,
       "outputs": []
     },
@@ -161,9 +162,11 @@
         "\n",
         "Some new issues arise, when switching between processes(and hence address spaces). Specifically, the TLB contains virtual-to-physical translations that are only valid for the currently running process; these translations are not meaningful for other processes. As a result, when switching from one process to another, the hardware or OS must be carefull to ensure that the about to run process does not use translations from a previously run process. What should the hardware or OS do in order to solve this problem?\n",
         "\n",
-        "One approach is to simply flush the TLB on context switches, thus emptying it before running the next process. On a software-based system, this can be accomplished "
+        "One approach is to simply flush the TLB on context switches, thus emptying it before running the next process. On a hardware managed TLB, the flush could be enacted when the page-table base register is changed(note that the OS must change the PTBR on a context switch anyhow). In either case, the flush operation simply sets all the valid bits to `0`, essentially clearing the contents of the TLB.\n",
+        "\n",
+        "By flushing the TLB on each context switch, we now have a working solution, as a process will never accidentally encounter the wrong translations in the TLB. However, there is a cost: each time a process runs, it must incur TLB misses as it touches its data and code pages. If the OS"
       ],
-      "id": "131367ca"
+      "id": "6e215508"
     }
   ],
   "metadata": {
