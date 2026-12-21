@@ -2,184 +2,159 @@
 title: "Implementing LRU Cache"
 author: "`dev::author`"
 date: "2025-12-17"
-categories: [C++]      
-image: "cpp.jpg"
+categories: [C++]
 toc: true
 toc-depth: 3
 ---
 
 # Introduction
 
-A *least recently used*(LRU) cache is a fixed-size cache that behaves just like a regular lookup table, but remembers the order in which the elements are accessed. Once it's user defined capacity is reached it uses the information to replace the least recently used element with a new one. This is ideal for caching function return values, where fast lookup of complex computations is favorable, but a memory blowup from caching all `(input, output)` pairs is to be avoided. We will first write a basic implementation of `LRUCache`. 
+A **least recently used** `LRUCache<Key,Value>` is a fixed-capacity data-structure that behaves just like a regular map of `{key, value}` pairs. When a new element is to be inserted into the cache, if the cache is full, the least recently used element is evicted to make room for the new element. The cache elements are ordered from most-recently used to least recently used. Both insertion and update count as a use.
 
-We will then add functionality to connect all our caches to *statistics* objects that keep track of cache hits and misses for all keys and upon request, individual keys (similar to `functools.lrucache` in Python). You can also register arbitrary callbacks for hits, misses and accesses in general.
+## Requirements
 
-> #### Task
+We will implement a templated `LRUCache<Key,Value>` data-structure with the following requirements:
 
-Design a data structure that follows the constraints of a Least Recently Used (LRU) cache.
+- `LRUCache(capacity)` - Construct a cache that holds at most capacity elements.
+- `put(key, value)` - Insert or update a key-value pair. If the key already exists, overwrite the value. If the cache is at capacity and the key is new, evict the least recently used item before inserting. Both insertion and update count as a **use**.
+- `get(key)` - Return `std::optional<Value>`. If the key exists, return its value and mark it as most recently used. If not found, return `std::nullopt`.
+- `contains(key)` - Return `true` if the key exists, `false` otherwise. This does not count as a use and must not affect LRU order.
+- `erase(key)` - Remove the key-value pair. Return `true` if found and removed, `false` otherwise.
+- `size()` - Return the current number of elements.
+- `capacity()` - Return the maximum capacity.
 
-Implement the `LRUCache` class:
+All operations must be $O(1)$ average time.
 
-- `LRUCache(int capacity)` Initialize the LRU cache with positive size `capacity`.
-- `int get(int key)` Return the value of the key if the key exists, otherwise return `-1`.
-- `void put(int key, int value)` Update the value of the key if the key exists. Otherwise, add the key-value pair to the cache. If the number of keys exceeds the capacity from this operation, evict the least recently used key.
+### Considerations.
 
-The functions `get` and `put` must each run in $O(1)$ average time complexity.
+- Think about which STL containers give you $O(1)$ insertion, deletion, and reordering.
+- `std::list` supports $O(1)$ splice to move a node to the front without invalidating iterators.
+- `std::unordered_map` gives $O(1)$ average lookup by key.
 
-# Basic implementation
-
-We will use a `std::list` to track the usage of the keys and a `std::unordered_map` to provide fast access to the key-value pair in the last.
+## Implementation.
 
 ```cpp
-// Write your solution here
-// C++20 for C++
-#include <gtest/gtest.h>
-#include <cstddef>
-#include <cstdint>
-#include <format>
-#include <print>
-#include <stdexcept>
-#include <utility>
-#include <unordered_map>
 #include <list>
-#include <tuple>
+#include <unordered_map>
+#include <cstdint>
+#include <optional>
+#include <cassert>
 
-namespace dev {
-    /**
-    * @brief: LRU (Least Recently Used) policy
-    */
-    template<
-        typename Key, 
-        typename Value, 
-        typename Container=std::unordered_map<Key,typename std::list<std::pair<Key,Value>>::iterator>>
-    class LRUCache{
-        using lru_list_iterator = std::list<std::pair<Key,Value>>::iterator;
+template <typename Key, typename Value>
+class LRUCache {
+    struct CacheValueType{
+        std::list<Key>::iterator ptr_;
+        Value value_;
+    };  
+private:
+    std::list<Key> recentCacheItems_;
+    std::unordered_map<Key, CacheValueType> items_{};
+    size_t capacity_;
 
-        private:
-        Container m_dict;
-        std::list<std::pair<Key, Value>> m_lru_list; 
-        size_t m_capacity;
+public:
+    LRUCache(std::size_t capacity) 
+    {
+        items_.reserve(capacity);
+        capacity_ = capacity;
+    }
 
-        public:
-        // explicit single-parameter constructor
-        explicit LRUCache(size_t capacity)
-        : m_dict{}
-        , m_lru_list{}
-        , m_capacity{ capacity }
-        {}
-
-        void touch(lru_list_iterator it){
-            m_lru_list.splice(m_lru_list.begin(), m_lru_list, it);
-        }
-
-        std::optional<Value> get(Key key){
-            auto it = m_dict.find(key);
-            std::optional<Value> result;
-            if(it == m_dict.end()){
-                result = std::nullopt;
-            }else{
-                auto [k,value] = *((*it).second);
-                result = value;
-                touch(it->second);
+    void put(const Key& key, const Value& value) {
+        if(capacity() == 0)
+            return;
+            
+        if(!items_.contains(key)){
+            // If the cache is at capacity, evict the least recently used item.
+            if(size() == capacity() && capacity() > 0){
+                Key leastRecentlyUsed = recentCacheItems_.back();
+                recentCacheItems_.pop_back();
+                items_.erase(leastRecentlyUsed);
             }
-            return result;
+            recentCacheItems_.push_front(key);
+            CacheValueType cacheValue(recentCacheItems_.begin(), value);
+            items_.insert(std::make_pair(key, cacheValue));
+            return;
         }
 
-        void put(Key key, Value value){
-            auto it = m_dict.find(key);
-            if(it == m_dict.end())
-            {
-                if(m_lru_list.size() == m_capacity)
-                {
-                    //Evict the least recently used (k,v) pair
-                    auto [lru_key, lru_value] = m_lru_list.back();
-                    m_dict.erase(lru_key);
-                    m_lru_list.pop_back();
-                }
-                    
-                // Insert the key-value pair
-                m_lru_list.push_front(std::pair{key, value});
-                m_dict[key] = m_lru_list.begin();
-            }else{
-                // Update the key-value pair
-                m_dict[key]->second = value;
-            }
+        // If the key already exists, overwrite the value
+        auto map_iter = items_.find(key);
+        map_iter->second.value_ = value;
+        auto it = map_iter->second.ptr_;
+        recentCacheItems_.splice(recentCacheItems_.begin(), recentCacheItems_, it);
+    }
+
+    std::optional<Value> get(const Key& key) {
+        auto map_iter = items_.find(key);
+        if(map_iter != items_.end()){
+            auto it = map_iter->second.ptr_;
+            recentCacheItems_.splice(recentCacheItems_.begin(), recentCacheItems_, it);
+            return map_iter->second.value_;
         }
-    };
-}  // namespace dev
 
-#include <array>
-
-TEST(CacheTest, SimplePut)
-{
-    dev::LRUCache<std::string, int> cache(1);
-
-    cache.put("test", 666);
-
-    EXPECT_EQ(cache.get("test"), 666);
-}
-
-TEST(CacheTest, PutWithUpdate)
-{
-    constexpr std::size_t TEST_CASE = 4;
-    dev::LRUCache<std::string, std::size_t> cache{TEST_CASE};
-
-    for (size_t i = 0; i < TEST_CASE; ++i)
-    {
-        cache.put(std::to_string(i), i);
-
-        const auto value = cache.get(std::to_string(i));
-        ASSERT_EQ(i, value);
+        return std::nullopt;
     }
 
-    for (size_t i {0uz}; i < TEST_CASE; ++i)
-    {
-        ASSERT_TRUE(cache.get(std::to_string(i)));
-        cache.put(std::to_string(i), i * 10);
-
-        const auto value = cache.get(std::to_string(i));
-        ASSERT_EQ(i * 10, value);
-    }
-}
-
-TEST(CacheTest, KeepsAllValuesWithinCapacity)
-{
-    constexpr int CACHE_CAP = 50;
-    const int TEST_RECORDS = 100;
-    dev::LRUCache<int, int> cache(CACHE_CAP);
-
-    for (int i = 0; i < TEST_RECORDS; ++i)
-    {
-        cache.put(i, i);
+    bool contains(const Key& key) const {
+        return items_.contains(key);
     }
 
-    for (int i = 0; i < TEST_RECORDS - CACHE_CAP; ++i)
-    {
-        EXPECT_EQ(cache.get(i), std::nullopt);
+    bool erase(const Key& key) {
+        auto map_iter = items_.find(key);
+        if(map_iter != items_.end()){
+            auto it = map_iter->second.ptr_;
+            items_.erase(map_iter);
+            recentCacheItems_.erase(it);
+            return true;
+        }
+        return false;
     }
 
-    for (int i = TEST_RECORDS - CACHE_CAP; i < TEST_RECORDS; ++i)
-    {
-        EXPECT_EQ(i, cache.get(i));
+    std::size_t size() const {
+        return items_.size();
     }
-}
 
-TEST(CacheTest, PutAndGet){
-    dev::LRUCache<int, int> lru_cache(2);
-    lru_cache.put(1, 1); // cache is {1=1}
-    lru_cache.put(2, 2); // cache is {2=2, 1=1}
-    EXPECT_EQ(lru_cache.get(1), 1);    // return 1, cache is {1=1, 2=2} 
-    lru_cache.put(3, 3); // evicts key 2, cache is {3=3, 1=1}
-    EXPECT_EQ(lru_cache.get(2), std::nullopt);    // returns std::nullopt (not found)
-    lru_cache.put(4, 4); // LRU key was 1, evicts key 1, cache is {4=4, 3=3}
-    EXPECT_EQ(lru_cache.get(1), std::nullopt);    // return std::nullopt (not found)
-    EXPECT_EQ(lru_cache.get(3), 3);    // return 3, cache is {3=3, 4=4}
-    EXPECT_EQ(lru_cache.get(4), 4);    // return 4, cache is {4=4, 3=3}
-}
+    std::size_t capacity() const {
+        return capacity_;
+    }
+};
 
-int main(int argc, char** argv) {
-    ::testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
+int main(){
+    LRUCache<std::string, double> cache(3);
+
+    // Insert some instrument prices
+    cache.put("AAPL", 185.50);
+    cache.put("MSFT", 378.20);
+    cache.put("GOOG", 141.75);
+
+    // Retrieve a value (marks it as most recently used)
+    std::optional<double> apple = cache.get("AAPL"); // 185.50
+    assert(apple.value() == 185.50);
+
+    // Check if a key exists (does NOT affect LRU order)
+    bool has_meta = cache.contains("META"); // false
+    assert(!has_meta);
+
+    // Cache is full (3/3). Inserting a new key evicts the LRU item.
+    // MSFT was least recently used (GOOG was accessed via get, AAPL via get).
+    cache.put("META", 505.75);
+    std::optional<double> msft = cache.get("MSFT"); // std::nullopt (evicted)
+    assert(!msft);
+
+    // Update an existing key
+    cache.put("AAPL", 190.00);
+    std::optional<double> updated = cache.get("AAPL"); // 190.00
+    assert(updated.value() == 190.00);
+
+    // Size and capacity
+    std::size_t count = cache.size();     // 3
+    std::size_t cap = cache.capacity();   // 3
+    assert(count == 3);
+    assert(cap == 3);
+
+    // Remove a key
+    bool removed = cache.erase("GOOG");   // true
+    bool again = cache.erase("GOOG");     // false (already removed)
+    std::size_t after = cache.size();     // 2
+    assert(after == 2);
 }
 ```
-[Compiler Explorer](https://compiler-explorer.com/z/snodGh33T)
+[Compiler Explorer](https://compiler-explorer.com/z/8cGe5nh9b)
