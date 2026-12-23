@@ -76,6 +76,20 @@ FILES = [
         "path": "absl/numeric/internal/bits.h",
         "dest": "../posts/flat-map-internals/numeric/internal/bits.h",
     },
+    {
+        "owner": "llvm",
+        "repo": "llvm-project",
+        "ref": "22f8ae11ed152cc5d968a4901b64389635993107",
+        "path": "libcxx/include/__mutex/unique_lock.h",
+        "dest": "../posts/unique-lock-and-shared-lock/unique_lock.h",
+    },
+    {
+        "owner": "llvm",
+        "repo": "llvm-project",
+        "ref": "22f8ae11ed152cc5d968a4901b64389635993107",
+        "path": "libcxx/include/mutex",
+        "dest": "../posts/unique-lock-and-shared-lock/mutex",
+    },
     # Add more dicts here as needed.
 ]
 
