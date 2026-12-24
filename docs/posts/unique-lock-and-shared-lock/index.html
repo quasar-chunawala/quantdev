@@ -410,8 +410,8 @@ window.Quarto = {
   <li><a href="#stddefer_lock_t-stdadopt_lock_t-and-stdtry_lock_t-type-tags" id="toc-stddefer_lock_t-stdadopt_lock_t-and-stdtry_lock_t-type-tags" class="nav-link" data-scroll-target="#stddefer_lock_t-stdadopt_lock_t-and-stdtry_lock_t-type-tags"><code>std::defer_lock_t</code>, <code>std::adopt_lock_t</code> and <code>std::try_lock_t</code> type tags</a></li>
   <li><a href="#lock-and-.try_lock" id="toc-lock-and-.try_lock" class="nav-link" data-scroll-target="#lock-and-.try_lock"><code>.lock()</code> and <code>.try_lock()</code></a></li>
   <li><a href="#release" id="toc-release" class="nav-link" data-scroll-target="#release"><code>.release</code></a></li>
-  <li><a href="#stdlock-and-stdtry_lock-algorithms." id="toc-stdlock-and-stdtry_lock-algorithms." class="nav-link" data-scroll-target="#stdlock-and-stdtry_lock-algorithms."><code>std::lock</code> and <code>std::try_lock</code> algorithms.</a></li>
   </ul></li>
+  <li><a href="#stdlock-and-stdtry_lock-algorithms." id="toc-stdlock-and-stdtry_lock-algorithms." class="nav-link" data-scroll-target="#stdlock-and-stdtry_lock-algorithms."><code>std::lock</code> and <code>std::try_lock</code> algorithms.</a></li>
   </ul>
 </nav>
     </div>
@@ -425,7 +425,7 @@ window.Quarto = {
 
 <section id="stdscoped_lock-rationale" class="level1">
 <h1><code>std::scoped_lock</code> rationale</h1>
-<p>The <code>std::scoped_lock</code> is a RAII wrapper meant to address the most common use case, which is also the simplest use case: we are interested to lock the referenced mutex at the beginning of a scope and unlock it automatically either i) at the end of the scop or ii) if an exception is thrown. That mutex could be a <code>std::mutex</code>, or a <code>std::recursive_timed_mutex</code>, or a <code>MySpecialMutex</code>. <code>std::scoped_lock</code> does not care. All it requires is that the mutex provide <code>lock()</code> and <code>unlock()</code>. The <code>std::scoped_lock</code> constructor <code>lock()</code>’s the mutex, and the <code>scoped_lock</code> destructor <code>unlock()</code>’s the mutex. It is as simple as that, and nothing more.</p>
+<p>The <code>std::scoped_lock</code> is a RAII wrapper meant to address the most common use case, which is also the simplest use case: we are interested to lock the referenced mutex at the beginning of a scope and unlock it automatically either i) at the end of the scope or ii) if an exception is thrown. That mutex could be a <code>std::mutex</code>, or a <code>std::recursive_timed_mutex</code>, or a <code>MySpecialMutex</code>. <code>std::scoped_lock</code> does not care. All it requires is that the mutex provide <code>lock()</code> and <code>unlock()</code>. The <code>std::scoped_lock</code> constructor <code>lock()</code>’s the mutex, and the <code>scoped_lock</code> destructor <code>unlock()</code>’s the mutex. It is as simple as that, and nothing more.</p>
 <div class="code-with-filename">
 <div class="code-with-filename-file">
 <pre><strong>mutex</strong></pre>
@@ -538,13 +538,11 @@ window.Quarto = {
 <section id="release" class="level2">
 <h2 class="anchored" data-anchor-id="release"><code>.release</code></h2>
 </section>
-<section id="stdlock-and-stdtry_lock-algorithms." class="level2">
-<h2 class="anchored" data-anchor-id="stdlock-and-stdtry_lock-algorithms."><code>std::lock</code> and <code>std::try_lock</code> algorithms.</h2>
+</section>
+<section id="stdlock-and-stdtry_lock-algorithms." class="level1">
+<h1><code>std::lock</code> and <code>std::try_lock</code> algorithms.</h1>
 <p>Occasionally, a programmer finds it necessary to lock two (or more) mutexes at once. If such an operation is not done properly, there exists a risk of deadlock. By using <code>std::lock(m1, m2, ...)</code>, the programmer can safely lock multiple mutexes without the fear of deadlock. The only requirements on these mutex types is that they support <code>lock</code>, <code>unlock</code> and <code>try_lock</code>. The locks need not all be of the same type.</p>
-<p>Let’s deep-dive into the <span class="math inline">\(2\)</span>-lock version of <code>std::lock</code>. It blocks on <code>l0</code>, then tries <code>l1</code>. If <code>l1</code> is busy, <code>l1.try_lock()</code> returns <code>false</code>, <code>u0</code> goes out of scope and upon destruction, as it is a <code>unique_lock</code>, unlocks the underlying mutex <code>l0</code> and hints to the OS, that the scheduler is free to schedule other threads. However, if there are no other threads of the same or higher priority in the queue, <code>yield</code> may have no effect. Yielding gives the holder of <code>l1</code> a chance to finish and release its lock, so our next attempt is much more likely to succeed.</p>
-<p>In the success path, <code>l1.try_lock</code> returns <code>true</code> and both mutexes are locked. If <code>l1.try_lock()</code> is successful, we release <code>l0</code>, since unlocking the mutexes is the caller’s job.</p>
-<p>In our next attempt, we first block on <code>l1</code>(the lock that just failed), and then try <code>l0</code>.</p>
-<p>We keep spinning until both mutexes are locked.</p>
+<p>Let’s deep-dive into the <span class="math inline">\(2\)</span>-lock version of <code>std::lock</code>. It blocks on <code>l0</code>, then tries <code>l1</code>. If <code>l1</code> is busy, <code>l1.try_lock()</code> returns <code>false</code>, <code>u0</code> goes out of scope and upon destruction, as it is a <code>unique_lock</code>, unlocks the underlying mutex <code>l0</code> and hints to the OS, that the scheduler is free to schedule other threads.</p>
 <div class="code-with-filename">
 <div class="code-with-filename-file">
 <pre><strong>mutex</strong></pre>
@@ -572,9 +570,28 @@ window.Quarto = {
 <span id="cb9-377"><a href="#cb9-377"></a>  <span class="op">}</span></span>
 <span id="cb9-378"><a href="#cb9-378"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>You might wonder why we <code>try_lock()</code> on <code>l1</code> (as opposed to <code>lock</code>). This design is meant for deadlock avoidance. Consider the below code snippet to transfer money from one account to another:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode cpp code-with-copy"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">struct</span> Account<span class="op">{</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">std::</span>mutex <span class="va">m_</span><span class="op">;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> <span class="va">balance_</span><span class="op">{</span><span class="fl">1000.0</span><span class="op">};</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> transfer_money<span class="op">(</span>Account<span class="op">&amp;</span> from<span class="op">,</span> Account<span class="op">&amp;</span> to<span class="op">,</span> <span class="dt">double</span> value<span class="op">){</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">std::</span>lock<span class="op">(</span>from<span class="op">.</span><span class="va">m_</span><span class="op">,</span> to<span class="op">.</span><span class="va">m_</span><span class="op">);</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="bu">std::</span>unique_lock u0<span class="op">(</span>from<span class="op">.</span><span class="va">m_</span><span class="op">,</span> <span class="bu">std::</span>adopt_lock_t<span class="op">);</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="bu">std::</span>unique_lock u1<span class="op">(</span>to<span class="op">.</span><span class="va">m_</span><span class="op">,</span> <span class="bu">std::</span>adopt_lock_t<span class="op">);</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    from<span class="op">.</span><span class="va">balance_</span> <span class="op">-=</span> value<span class="op">;</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    to<span class="op">.</span><span class="va">balance_</span> <span class="op">+=</span> value<span class="op">;</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Consider two threads <code>t1</code> and <code>t2</code> that invoke <code>transferMoney(a, b, 100)</code> and <code>transferMoney(b, a, 100)</code>.</p>
+<p>If <code>l1.try_lock()</code> were replaced by <code>l1.lock()</code>, it would result in a deadlock. In the failure path, <code>l0</code> is unlocked, as <code>u0</code> goes out of scope and yielding gives the holder of <code>l1</code> (thread <code>t2</code> in our example), a chance to finish and release its lock, so our next attempt is much more likely to succeed.</p>
+<p>As a consequence of this design, the standard guarantees that whatever order the arguments to <code>std::lock</code> are written in, it avoids a deadlock.</p>
+<p>However, if there are no other threads of the same or higher priority in the queue, <code>yield</code> may have no effect.</p>
+<p>In the success path, <code>l1.try_lock</code> returns <code>true</code> and both mutexes are locked. If <code>l1.try_lock()</code> is successful, we release <code>l0</code>, since unlocking the mutexes is the caller’s job.</p>
+<p>In our next attempt, we first block on <code>l1</code>(the lock that just failed), and then try <code>l0</code>.</p>
+<p>We keep spinning until both mutexes are locked.</p>
 
 
-</section>
 </section>
 
 </main> <!-- /main -->
