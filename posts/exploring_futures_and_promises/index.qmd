@@ -55,6 +55,58 @@ A consumer can call `.get()` on a future and access the shared state. The `get()
 ### Minimal example on `std::future` API
 
 ```cpp
+#include <iostream>
+#include <future>
+#include <thread>
+
+using namespace std::chrono_literals;
+using Clock = std::chrono::steady_clock;
+
+long long ms_since(Clock::time_point t) {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - t).count();
+}
+
+double square(double x) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    return x * x;
+}
+
+int main() {
+    // Start work, keep going and collect the result later.
+    std::future<double> f = std::async(std::launch::async, square, 7.0);
+    std::cout << "main keeps working while the square is being computed...\n";
+    std::cout << "result: " << f.get() << "\n"; // blocks until ready. .get() can be called ONCE.
+
+    // Launch policies.
+    auto which_thread = []{ return std::this_thread::get_id(); };
+    auto a = std::async(std::launch::async, which_thread);
+    auto d = std::async(std::launch::deferred, which_thread);
+    // Default policy is async | deferred based on the implementation.
+
+    std::cout   << "main thread: "  << std::this_thread::get_id() << "\n"
+                << "launch_async: " << a.get() << "\n"
+                << "launch deferred: " << d.get() << "\n";
+
+    // Exceptions cross threads: anything thrown in the asynchronous task, is rethrown by .get()
+    auto boom = std::async(std::launch::async, [](){ throw std::runtime_error("Boom!"); });
+    try {
+        boom.get();
+    }catch (std::exception& e) {
+        std::cout << "Caught on main: " << e.what() << "\n";
+    }
+
+    // A future from std::async with launch policy flag std::launch::async BLOCKS in its destructor
+    // until the asynchronous task is done.
+    auto start = Clock::now();
+    {
+        auto f1 = std::async(std::launch::async, square, 1.0);
+        auto f2 = std::async(std::launch::async, square, 2.0);
+        auto f3 = std::async(std::launch::async, square, 3.0);
+    }
+    std::cout << "3 futures waited on square(1.0), square(2.0), square(3.0) for "
+    << ms_since(start) << " ms(ran in parallel)." << "\n";
+}
+```
 
 
 ## `std::promise`
