@@ -408,7 +408,19 @@ if (x == old_x)
 */
 ```
 
-`x.compare_exchange_weak(old_x, new_x)` is essentially the same thing, but can **spuriously fail** and return `false`, even if `x == old_x`.
+`x.compare_exchange_weak(expected, true)` is essentially the same thing, but can **spuriously fail** . A spurious failure means, that weak-CAS returns `false`, even if `x == expected`. How can we guard against a spurious failure? We know, its a real failure, if the `expected` value is still false.
+
+Hence, we would like to continue spinning, as long as `expected` is `false`. We want to break out of the loop if either CAS returns `true` or if its not a real failure (case of spurious failure), the `expected` value is updated to be `true`. Essentially, we want the entire expression to yield `false`. So, we use the below solution:
+
+```cpp
+#include <atomic>
+
+int main(){
+    bool expected = false;
+    std::atomic<bool> x{ false };
+    while(!x.compare_exchange_weak(expected, true) && !expected);
+}   
+```
 
 ## `test_and_set()` on `std::atomic_flag`.
 
