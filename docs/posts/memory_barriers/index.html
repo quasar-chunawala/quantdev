@@ -418,8 +418,9 @@ window.Quarto = {
   <li><a href="#whats-really-going-on" id="toc-whats-really-going-on" class="nav-link" data-scroll-target="#whats-really-going-on">What’s really going on?</a></li>
   </ul></li>
   <li><a href="#strong-vs-weak-compare-and-swap" id="toc-strong-vs-weak-compare-and-swap" class="nav-link" data-scroll-target="#strong-vs-weak-compare-and-swap">Strong vs Weak Compare-and-Swap</a></li>
+  <li><a href="#test_and_set-on-stdatomic_flag." id="toc-test_and_set-on-stdatomic_flag." class="nav-link" data-scroll-target="#test_and_set-on-stdatomic_flag."><code>test_and_set()</code> on <code>std::atomic_flag</code>.</a></li>
   </ul></li>
-  <li><a href="#memory-barriers" id="toc-memory-barriers" class="nav-link" data-scroll-target="#memory-barriers">Memory Barriers</a>
+  <li><a href="#memory-barriers." id="toc-memory-barriers." class="nav-link" data-scroll-target="#memory-barriers.">Memory Barriers.</a>
   <ul class="collapse">
   <li><a href="#memory-barriers---introduction" id="toc-memory-barriers---introduction" class="nav-link" data-scroll-target="#memory-barriers---introduction">Memory Barriers - Introduction</a></li>
   <li><a href="#memory-barriers-in-c" id="toc-memory-barriers-in-c" class="nav-link" data-scroll-target="#memory-barriers-in-c">Memory Barriers in C++</a></li>
@@ -446,7 +447,7 @@ window.Quarto = {
 <section id="introduction-to-atomic-operations" class="level2">
 <h2 class="anchored" data-anchor-id="introduction-to-atomic-operations">Introduction to Atomic Operations</h2>
 <p>Atomic operations are indivisible. An atomic operation is any operation that is <strong>guaranteed to execute as a single transaction</strong>. At a low-level, atomic operations are special hardware instructions.</p>
-<div id="5df70c9d" class="cell" data-execution_count="1">
+<div id="825c954a" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">%</span>load_ext itikz</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Consider a shared variable <code>counter</code> initialized to <code>0</code>. The assembly instructions for incrementing this counter show that it requires multiple CPU instructions: load the value from memory into a register, add 1 to the register, and store the result back to memory. This multi-step process creates opportunities for race conditions in multi-threaded code.</p>
@@ -526,7 +527,7 @@ window.Quarto = {
 <h2 class="anchored" data-anchor-id="do-atomic-operations-wait-on-each-other">Do Atomic Operations wait on Each Other?</h2>
 <p>Atomic operations are lock-free, maybe even wait-free. It doesn’t mean they don’t wait on each other. Atomic operations do wait for cache-line access.</p>
 <div class="text-center">
-<div id="bc6f5bc2" class="cell" data-execution_count="2">
+<div id="1516f813" class="cell" data-execution_count="2">
 <details class="code-fold">
 <summary>Show the code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>itikz <span class="op">--</span>temp<span class="op">-</span><span class="bu">dir</span> <span class="op">--</span>tex<span class="op">-</span>packages<span class="op">=</span>tikz <span class="op">--</span>tikz<span class="op">-</span>libraries<span class="op">=</span>arrows.meta <span class="op">--</span>implicit<span class="op">-</span>standalone</span>
@@ -616,7 +617,7 @@ BM_SeparateAtomicIncrement/32/real_time       26.6 ms     1.23 ms</code></pre>
 <p>It is highly likely, that data elements in relatively close memory locations are accessed over a short period of time. This is typical, for example, when traversing an array, or performing matrix multiplication. To optimize performance, a chunk of data called the cache line trickles up and down through the cache from the main memory to the CPU and back, instead of just the request data-item. On x86, the cache line size is <span class="math inline">\(64\)</span>-bytes.</p>
 <p>What’s actually happening is that the two atomic operations are in the same cache-line. On x86, the whole cache line trickles up and down from main memory to the on-board CPU cache and back. Even if you want one variable from the cache line, the entire 64-byte chunk will go up and down. If two different CPUs want two different variables within the same cache-line, they need to wait, as if it was the same variable. You don’t get lower granularity than 64-bytes on x86.</p>
 <div class="text-center">
-<div id="e4d3f817" class="cell" data-execution_count="3">
+<div id="fe84743d" class="cell" data-execution_count="3">
 <details class="code-fold">
 <summary>Show the code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>itikz <span class="op">--</span>temp<span class="op">-</span><span class="bu">dir</span> <span class="op">--</span>tex<span class="op">-</span>packages<span class="op">=</span>tikz <span class="op">--</span>tikz<span class="op">-</span>libraries<span class="op">=</span>arrows.meta <span class="op">--</span>implicit<span class="op">-</span>standalone</span>
@@ -804,9 +805,13 @@ BM_NonShared/64/real_time         3.21 ms     1.28 ms</code></pre>
 <span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="co">*/</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>x.compare_exchange_weak(old_x, new_x)</code> is essentially the same thing, but can <strong>spuriously fail</strong> and return <code>false</code>, even if <code>x == old_x</code>.</p>
 </section>
+<section id="test_and_set-on-stdatomic_flag." class="level2">
+<h2 class="anchored" data-anchor-id="test_and_set-on-stdatomic_flag."><code>test_and_set()</code> on <code>std::atomic_flag</code>.</h2>
+<p>A <code>std::atomic_flag</code> variable is guaranteed to be always lockfree on every hardware. A <code>test_and_set()</code> instruction can be used on a <code>std::atomic_flag</code> variable. What the test-and-set instruction does is as follows. It returns the old value held in the <code>atomic_flag</code> and simultaneously updates the <code>atomic_flag</code> to a new value. We can use it to build a simple spinlock.</p>
 </section>
-<section id="memory-barriers" class="level1">
-<h1>Memory Barriers</h1>
+</section>
+<section id="memory-barriers." class="level1">
+<h1>Memory Barriers.</h1>
 <section id="memory-barriers---introduction" class="level2">
 <h2 class="anchored" data-anchor-id="memory-barriers---introduction">Memory Barriers - Introduction</h2>
 <p>It’s good to understand about atomic variables, but its not enough by a mile. Memory barriers go hand-in-hand with C++ atomics. Memory barriers control how changes to memory made by one CPU core become visible to other CPU cores. Without memory barriers, there is no guarantee of visibility whatsoever. Imagine you have two CPUs, both modifying a variable <code>x</code> in their on-chip caches. The main memory doesn’t have to change at all! There is no guarantee that anybody can see anything.</p>
@@ -822,8 +827,7 @@ BM_NonShared/64/real_time         3.21 ms     1.28 ms</code></pre>
 </section>
 <section id="no-barriers---stdmemory_order_relaxed" class="level2">
 <h2 class="anchored" data-anchor-id="no-barriers---stdmemory_order_relaxed">No Barriers - <code>std::memory_order_relaxed</code></h2>
-<p>No memory barrier means that we can reorder reads and writes any way we want. We have an atomic <code>x</code> variable and <code>a</code>, <code>b</code> and <code>c</code> are non-atomic variables. No memory order means I can reorder reads and writes anywhere I want.</p>
-<p>We have an atomic store to <code>x</code> in the middle. In the program order, I write to <code>a</code>, then I write to <code>b</code>, then I write to <code>c</code> and then I write to <code>x</code>. In the actual order, anything is possible. There are no restrictions whatsoever. This in C++ stamdard is called <code>std::memory_order_relaxed</code>. There are no guarantees here.</p>
+<p>No memory barrier means that we can reorder reads and writes any way we want. Reads and writes to the same variable within a thread cannot be reordered. In general, there is no restriction on how reads and writes to different variables are ordered. Only the modification order per variable is shared among all the threads.</p>
 <div class="text-center">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -832,6 +836,15 @@ BM_NonShared/64/real_time         3.21 ms     1.28 ms</code></pre>
 </figure>
 </div>
 </div>
+<p>Consider the following code snippet. Assume <code>x86_64</code> architecture, whereby each thread is pinned to a different core(e.g.&nbsp;<code>thread1</code> is run on Core-1 and <code>thread2</code> is run on Core-2). Can the assert fire?</p>
+<iframe width="1000px" height="800px" src="https://compiler-explorer.com/e#g:!((g:!((g:!((h:codeEditor,i:(filename:'1',fontScale:17,fontUsePx:'0',j:1,lang:c%2B%2B,selection:(endColumn:45,endLineNumber:17,positionColumn:45,positionLineNumber:17,selectionStartColumn:45,selectionStartLineNumber:17,startColumn:45,startLineNumber:17),source:'%23include+%3Catomic%3E%0A%23include+%3Cthread%3E%0A%23include+%3Ccassert%3E%0A%0Astd::atomic%3Cint%3E+x%7B0%7D%3B%0Astd::atomic%3Cint%3E+y%7B0%7D%3B%0Aint+r1+%3D+0%3B%0Aint+r2+%3D+0%3B%0A%0Avoid+thread1()+%7B%0A++++x.store(1,+std::memory_order_relaxed)%3B+%0A++++r1+%3D+y.load(std::memory_order_relaxed)%3B+%0A%7D%0A%0Avoid+thread2()+%7B%0A++++y.store(1,+std::memory_order_relaxed)%3B+%0A++++r2+%3D+x.load(std::memory_order_relaxed)%3B+%0A%7D%0A%0Aint+main()+%7B%0A++++std::thread+t1(thread1)%3B%0A++++std::thread+t2(thread2)%3B%0A++++t1.join()%3B%0A++++t2.join()%3B%0A%0A++++assert(r1+!!%3D+0+%7C%7C+r2+!!%3D+0)%3B++//+Fires+if+false%0A%7D'),l:'5',n:'0',o:'C%2B%2B+source+%231',t:'0')),k:50,l:'4',n:'0',o:'',s:0,t:'0'),(g:!((g:!((h:compiler,i:(compiler:gsnapshot,filters:(b:'0',binary:'1',binaryObject:'1',commentOnly:'0',debugCalls:'1',demangle:'0',directives:'0',execute:'1',intel:'0',libraryCode:'0',trim:'1',verboseDemangling:'0'),flagsViewOpen:'1',fontScale:14,fontUsePx:'0',j:1,lang:c%2B%2B,libs:!(),options:'-std%3Dc%2B%2B26+-O2',overrides:!(),selection:(endColumn:1,endLineNumber:1,positionColumn:1,positionLineNumber:1,selectionStartColumn:1,selectionStartLineNumber:1,startColumn:1,startLineNumber:1),source:1),l:'5',n:'0',o:'+x86-64+gcc+(trunk)+(Editor+%231)',t:'0')),header:(),k:50,l:'4',m:33.333333333333336,n:'0',o:'',s:0,t:'0'),(g:!((h:executor,i:(argsPanelShown:'1',compilationPanelShown:'0',compiler:gsnapshot,compilerName:'',compilerOutShown:'0',execArgs:'',execStdin:'',fontScale:14,fontUsePx:'0',j:1,lang:c%2B%2B,libs:!(),options:'-std%3Dc%2B%2B26',overrides:!(),runtimeTools:!(),source:1,stdinPanelShown:'1',tree:0,wrap:'1'),l:'5',n:'0',o:'Executor+x86-64+gcc+(trunk)+(C%2B%2B,+Editor+%231)',t:'0')),header:(),l:'4',m:1.4664410603496896,n:'0',o:'',s:0,t:'0'),(g:!((h:explain,i:(compilerName:'x86-64+gcc+(trunk)',editorid:1,j:1,treeid:0),l:'5',n:'0',o:'Claude+Explain+x86-64+gcc+(trunk)+(Editor+%231,+Compiler+%231)',t:'0')),l:'4',m:65.20022560631696,n:'0',o:'',s:0,t:'0')),k:50,l:'3',n:'0',o:'',t:'0')),l:'2',n:'0',o:'',t:'0')),version:4">
+</iframe>
+<p>In the above case, its possible for <code>thread1</code> to write to <code>x</code>, and that value not being visible despite <code>thread2</code> reading from <code>x</code> after, <code>thread1</code> has written to it. On a hardware level, that’s because, with a relaxed write, core-1 might store <code>x</code>’s in the local store bufer and is not yet flushed to shared cache / main memory, by the time core-2 has read it. Note that, store buffer(write buffer) is different from cache memory.</p>
+<p>Notice, that the compiler emits <code>mov</code> instructions for both loads and stores.</p>
+<p>Next, consider the following code snippet:</p>
+<iframe width="1000px" height="800px" src="https://compiler-explorer.com/e#g:!((g:!((g:!((h:codeEditor,i:(filename:'1',fontScale:17,fontUsePx:'0',j:1,lang:c%2B%2B,selection:(endColumn:42,endLineNumber:17,positionColumn:42,positionLineNumber:17,selectionStartColumn:42,selectionStartLineNumber:17,startColumn:42,startLineNumber:17),source:'%23include+%3Catomic%3E%0A%23include+%3Cthread%3E%0A%23include+%3Ccassert%3E%0A%0Astd::atomic%3Cint%3E+x%7B0%7D%3B%0Astd::atomic%3Cint%3E+y%7B0%7D%3B%0Aint+r1+%3D+0%3B%0Aint+r2+%3D+0%3B%0A%0Avoid+thread1()+%7B%0A++++x.store(1,+std::memory_order_seq_cst)%3B+%0A++++r1+%3D+y.load(std::memory_order_seq_cst)%3B+%0A%7D%0A%0Avoid+thread2()+%7B%0A++++y.store(1,+std::memory_order_seq_cst)%3B+%0A++++r2+%3D+x.load(std::memory_order_seq_cst)%3B+%0A%7D%0A%0Aint+main()+%7B%0A++++std::thread+t1(thread1)%3B%0A++++std::thread+t2(thread2)%3B%0A++++t1.join()%3B%0A++++t2.join()%3B%0A%0A++++assert(r1+!!%3D+0+%7C%7C+r2+!!%3D+0)%3B++//+Fires+if+false%0A%7D'),l:'5',n:'0',o:'C%2B%2B+source+%231',t:'0')),k:50,l:'4',n:'0',o:'',s:0,t:'0'),(g:!((g:!((h:compiler,i:(compiler:gsnapshot,filters:(b:'0',binary:'1',binaryObject:'1',commentOnly:'0',debugCalls:'1',demangle:'0',directives:'0',execute:'1',intel:'0',libraryCode:'0',trim:'1',verboseDemangling:'0'),flagsViewOpen:'1',fontScale:14,fontUsePx:'0',j:1,lang:c%2B%2B,libs:!(),options:'-std%3Dc%2B%2B26+-O2',overrides:!(),selection:(endColumn:1,endLineNumber:1,positionColumn:1,positionLineNumber:1,selectionStartColumn:1,selectionStartLineNumber:1,startColumn:1,startLineNumber:1),source:1),l:'5',n:'0',o:'+x86-64+gcc+(trunk)+(Editor+%231)',t:'0')),header:(),k:50,l:'4',m:33.333333333333336,n:'0',o:'',s:0,t:'0'),(g:!((h:executor,i:(argsPanelShown:'1',compilationPanelShown:'0',compiler:gsnapshot,compilerName:'',compilerOutShown:'0',execArgs:'',execStdin:'',fontScale:14,fontUsePx:'0',j:1,lang:c%2B%2B,libs:!(),options:'-std%3Dc%2B%2B26',overrides:!(),runtimeTools:!(),source:1,stdinPanelShown:'1',tree:0,wrap:'1'),l:'5',n:'0',o:'Executor+x86-64+gcc+(trunk)+(C%2B%2B,+Editor+%231)',t:'0')),header:(),l:'4',m:1.4664410603496896,n:'0',o:'',s:0,t:'0'),(g:!((h:explain,i:(compilerName:'x86-64+gcc+(trunk)',editorid:1,j:1,treeid:0),l:'5',n:'0',o:'Claude+Explain+x86-64+gcc+(trunk)+(Editor+%231,+Compiler+%231)',t:'0')),l:'4',m:65.20022560631696,n:'0',o:'',s:0,t:'0')),k:50,l:'3',n:'0',o:'',t:'0')),l:'2',n:'0',o:'',t:'0')),version:4">
+</iframe>
+<p>In this case, assertion never fires. On x86, compilers typically emit an atomic exchange instruction like <code>xchg</code> to achieve sequential consistency. The <code>xchg</code> instruction carries an implicit bus lock. This forces the store buffer to drain into the cache before any subsequent instructions can execute.</p>
 </section>
 <section id="acquire-barrier" class="level2">
 <h2 class="anchored" data-anchor-id="acquire-barrier">Acquire Barrier</h2>

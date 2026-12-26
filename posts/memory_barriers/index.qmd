@@ -410,7 +410,11 @@ if (x == old_x)
 
 `x.compare_exchange_weak(old_x, new_x)` is essentially the same thing, but can **spuriously fail** and return `false`, even if `x == old_x`.
 
-# Memory Barriers
+## `test_and_set()` on `std::atomic_flag`.
+
+A `std::atomic_flag` variable is guaranteed to be always lockfree on every hardware. A `test_and_set()` instruction can be used on a `std::atomic_flag` variable. What the test-and-set instruction does is as follows. It returns the old value held in the `atomic_flag` and simultaneously updates the `atomic_flag` to a new value. We can use it to build a simple spinlock.
+
+# Memory Barriers.
 
 ## Memory Barriers - Introduction
 
@@ -433,13 +437,25 @@ This implies that we have put a release memory barrier on that store.
 
 ## No Barriers - `std::memory_order_relaxed`
 
-No memory barrier means that we can reorder reads and writes any way we want. We have an atomic `x` variable and `a`, `b` and `c` are non-atomic variables. No memory order means I can reorder reads and writes anywhere I want.
-
-We have an atomic store to `x` in the middle. In the program order, I write to `a`, then I write to `b`, then I write to `c` and then I write to `x`. In the actual order, anything is possible. There are no restrictions whatsoever. This in C++ stamdard is called `std::memory_order_relaxed`. There are no guarantees here.
+No memory barrier means that we can reorder reads and writes any way we want. Reads and writes to the same variable within a thread cannot be reordered. In general, there is no restriction on how reads and writes to different variables are ordered. Only the modification order per variable is shared among all the threads. 
 
 ::: {.text-center}
 ![Reads and writes can be reordered arbitrarily. No guarantees.](memory_order_relaxed.jpg)
 :::
+
+Consider the following code snippet. Assume `x86_64` architecture, whereby each thread is pinned to a different core(e.g. `thread1` is run on Core-1 and `thread2` is run on Core-2). Can the assert fire?
+
+<iframe width="1000px" height="800px" src="https://compiler-explorer.com/e#g:!((g:!((g:!((h:codeEditor,i:(filename:'1',fontScale:17,fontUsePx:'0',j:1,lang:c%2B%2B,selection:(endColumn:45,endLineNumber:17,positionColumn:45,positionLineNumber:17,selectionStartColumn:45,selectionStartLineNumber:17,startColumn:45,startLineNumber:17),source:'%23include+%3Catomic%3E%0A%23include+%3Cthread%3E%0A%23include+%3Ccassert%3E%0A%0Astd::atomic%3Cint%3E+x%7B0%7D%3B%0Astd::atomic%3Cint%3E+y%7B0%7D%3B%0Aint+r1+%3D+0%3B%0Aint+r2+%3D+0%3B%0A%0Avoid+thread1()+%7B%0A++++x.store(1,+std::memory_order_relaxed)%3B+%0A++++r1+%3D+y.load(std::memory_order_relaxed)%3B+%0A%7D%0A%0Avoid+thread2()+%7B%0A++++y.store(1,+std::memory_order_relaxed)%3B+%0A++++r2+%3D+x.load(std::memory_order_relaxed)%3B+%0A%7D%0A%0Aint+main()+%7B%0A++++std::thread+t1(thread1)%3B%0A++++std::thread+t2(thread2)%3B%0A++++t1.join()%3B%0A++++t2.join()%3B%0A%0A++++assert(r1+!!%3D+0+%7C%7C+r2+!!%3D+0)%3B++//+Fires+if+false%0A%7D'),l:'5',n:'0',o:'C%2B%2B+source+%231',t:'0')),k:50,l:'4',n:'0',o:'',s:0,t:'0'),(g:!((g:!((h:compiler,i:(compiler:gsnapshot,filters:(b:'0',binary:'1',binaryObject:'1',commentOnly:'0',debugCalls:'1',demangle:'0',directives:'0',execute:'1',intel:'0',libraryCode:'0',trim:'1',verboseDemangling:'0'),flagsViewOpen:'1',fontScale:14,fontUsePx:'0',j:1,lang:c%2B%2B,libs:!(),options:'-std%3Dc%2B%2B26+-O2',overrides:!(),selection:(endColumn:1,endLineNumber:1,positionColumn:1,positionLineNumber:1,selectionStartColumn:1,selectionStartLineNumber:1,startColumn:1,startLineNumber:1),source:1),l:'5',n:'0',o:'+x86-64+gcc+(trunk)+(Editor+%231)',t:'0')),header:(),k:50,l:'4',m:33.333333333333336,n:'0',o:'',s:0,t:'0'),(g:!((h:executor,i:(argsPanelShown:'1',compilationPanelShown:'0',compiler:gsnapshot,compilerName:'',compilerOutShown:'0',execArgs:'',execStdin:'',fontScale:14,fontUsePx:'0',j:1,lang:c%2B%2B,libs:!(),options:'-std%3Dc%2B%2B26',overrides:!(),runtimeTools:!(),source:1,stdinPanelShown:'1',tree:0,wrap:'1'),l:'5',n:'0',o:'Executor+x86-64+gcc+(trunk)+(C%2B%2B,+Editor+%231)',t:'0')),header:(),l:'4',m:1.4664410603496896,n:'0',o:'',s:0,t:'0'),(g:!((h:explain,i:(compilerName:'x86-64+gcc+(trunk)',editorid:1,j:1,treeid:0),l:'5',n:'0',o:'Claude+Explain+x86-64+gcc+(trunk)+(Editor+%231,+Compiler+%231)',t:'0')),l:'4',m:65.20022560631696,n:'0',o:'',s:0,t:'0')),k:50,l:'3',n:'0',o:'',t:'0')),l:'2',n:'0',o:'',t:'0')),version:4"></iframe>
+
+In the above case, its possible for `thread1` to write to `x`, and that value not being visible despite `thread2` reading from `x` after, `thread1` has written to it. On a hardware level, that's because, with a relaxed write, core-1 might store `x`'s in the local store bufer and is not yet flushed to shared cache / main memory, by the time core-2 has read it. Note that, store buffer(write buffer) is different from cache memory. 
+
+Notice, that the compiler emits `mov` instructions for both loads and stores.
+
+Next, consider the following code snippet:
+
+<iframe width="1000px" height="800px" src="https://compiler-explorer.com/e#g:!((g:!((g:!((h:codeEditor,i:(filename:'1',fontScale:17,fontUsePx:'0',j:1,lang:c%2B%2B,selection:(endColumn:42,endLineNumber:17,positionColumn:42,positionLineNumber:17,selectionStartColumn:42,selectionStartLineNumber:17,startColumn:42,startLineNumber:17),source:'%23include+%3Catomic%3E%0A%23include+%3Cthread%3E%0A%23include+%3Ccassert%3E%0A%0Astd::atomic%3Cint%3E+x%7B0%7D%3B%0Astd::atomic%3Cint%3E+y%7B0%7D%3B%0Aint+r1+%3D+0%3B%0Aint+r2+%3D+0%3B%0A%0Avoid+thread1()+%7B%0A++++x.store(1,+std::memory_order_seq_cst)%3B+%0A++++r1+%3D+y.load(std::memory_order_seq_cst)%3B+%0A%7D%0A%0Avoid+thread2()+%7B%0A++++y.store(1,+std::memory_order_seq_cst)%3B+%0A++++r2+%3D+x.load(std::memory_order_seq_cst)%3B+%0A%7D%0A%0Aint+main()+%7B%0A++++std::thread+t1(thread1)%3B%0A++++std::thread+t2(thread2)%3B%0A++++t1.join()%3B%0A++++t2.join()%3B%0A%0A++++assert(r1+!!%3D+0+%7C%7C+r2+!!%3D+0)%3B++//+Fires+if+false%0A%7D'),l:'5',n:'0',o:'C%2B%2B+source+%231',t:'0')),k:50,l:'4',n:'0',o:'',s:0,t:'0'),(g:!((g:!((h:compiler,i:(compiler:gsnapshot,filters:(b:'0',binary:'1',binaryObject:'1',commentOnly:'0',debugCalls:'1',demangle:'0',directives:'0',execute:'1',intel:'0',libraryCode:'0',trim:'1',verboseDemangling:'0'),flagsViewOpen:'1',fontScale:14,fontUsePx:'0',j:1,lang:c%2B%2B,libs:!(),options:'-std%3Dc%2B%2B26+-O2',overrides:!(),selection:(endColumn:1,endLineNumber:1,positionColumn:1,positionLineNumber:1,selectionStartColumn:1,selectionStartLineNumber:1,startColumn:1,startLineNumber:1),source:1),l:'5',n:'0',o:'+x86-64+gcc+(trunk)+(Editor+%231)',t:'0')),header:(),k:50,l:'4',m:33.333333333333336,n:'0',o:'',s:0,t:'0'),(g:!((h:executor,i:(argsPanelShown:'1',compilationPanelShown:'0',compiler:gsnapshot,compilerName:'',compilerOutShown:'0',execArgs:'',execStdin:'',fontScale:14,fontUsePx:'0',j:1,lang:c%2B%2B,libs:!(),options:'-std%3Dc%2B%2B26',overrides:!(),runtimeTools:!(),source:1,stdinPanelShown:'1',tree:0,wrap:'1'),l:'5',n:'0',o:'Executor+x86-64+gcc+(trunk)+(C%2B%2B,+Editor+%231)',t:'0')),header:(),l:'4',m:1.4664410603496896,n:'0',o:'',s:0,t:'0'),(g:!((h:explain,i:(compilerName:'x86-64+gcc+(trunk)',editorid:1,j:1,treeid:0),l:'5',n:'0',o:'Claude+Explain+x86-64+gcc+(trunk)+(Editor+%231,+Compiler+%231)',t:'0')),l:'4',m:65.20022560631696,n:'0',o:'',s:0,t:'0')),k:50,l:'3',n:'0',o:'',t:'0')),l:'2',n:'0',o:'',t:'0')),version:4"></iframe>
+
+In this case, assertion never fires. On x86, compilers typically emit an atomic exchange instruction like `xchg` to achieve sequential consistency. The `xchg` instruction carries an implicit bus lock. This forces the store buffer to drain into the cache before any subsequent instructions can execute.
 
 ## Acquire Barrier
 

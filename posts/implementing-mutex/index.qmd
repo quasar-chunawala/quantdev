@@ -1,0 +1,49 @@
+---
+title: "Implementing a mutex"
+author: "`dev::author`"
+date: "2026-12-25"
+categories: [C++]
+toc: true
+toc-depth: 3
+---
+
+# Introduction.
+
+A mutex is a synchronization primitive that can be used to prevent data-races and protect shared data. Three important considerations for a mutex are:
+
+- Is the mutex reentrant?
+- Thread-safety.
+- Write good tests.
+
+## Spinlock based implementation of a mutex.
+
+```cpp
+#include <iostream>
+#include <atomic>
+#include <thread>
+
+struct mutex {
+    void lock() {
+        while (locked_.test_and_set(std::memory_order_acquire)) {
+            std::this_thread::yield();
+        }
+    }
+
+    void unlock() {
+        locked_.clear(std::memory_order_release);
+    }
+private:
+    std::atomic_flag locked_ = ATOMIC_FLAG_INIT;
+
+};
+```
+
+Note that, `std::this_thread::yield()` is a hint to the OS to relinquish control and run any other higher-priority thread waiting in the queue. This may result in a thread context-switch. 
+
+Also, the standard explicitly says that, you cannot call `unlock()` on a mutex that you do not own. If the thread calling `unlock()` on a mutex, is not the same as the owner of the lock on the mutex, this results in undefined behavior. 
+
+## What if memory ordering is changed from `acquire`-`release` to `relaxed`
+
+A store with `memory_order_released` synchronizes with a load with `memory_order_acquire`.
+
+Consider the following interleaving with `memory_order_relaxed`. 
