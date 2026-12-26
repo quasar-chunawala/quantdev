@@ -4260,14 +4260,14 @@
     "href": "posts/implementing-mutex/index.html",
     "title": "Implementing a mutex",
     "section": "",
-    "text": "A mutex is a synchronization primitive that can be used to prevent data-races and protect shared data. Three important considerations for a mutex are:\n\nIs the mutex reentrant?\nThread-safety.\nWrite good tests.\n\n\n\n#include &lt;iostream&gt;\n#include &lt;atomic&gt;\n#include &lt;thread&gt;\n\nstruct mutex {\n    void lock() {\n        while (locked_.test_and_set(std::memory_order_acquire)) {\n            std::this_thread::yield();\n        }\n    }\n\n    void unlock() {\n        locked_.clear(std::memory_order_release);\n    }\nprivate:\n    std::atomic_flag locked_ = ATOMIC_FLAG_INIT;\n\n};\nNote that, std::this_thread::yield() is a hint to the OS to relinquish control and run any other higher-priority thread waiting in the queue. This may result in a thread context-switch.\nAlso, the standard explicitly says that, you cannot call unlock() on a mutex that you do not own. If the thread calling unlock() on a mutex, is not the same as the owner of the lock on the mutex, this results in undefined behavior."
+    "text": "A mutex is a synchronization primitive that can be used to prevent data-races and protect shared data. Three important considerations for a mutex are:\n\nIs the mutex reentrant?\nThread-safety.\nWrite good tests.\n\n\n\n#include &lt;iostream&gt;\n#include &lt;atomic&gt;\n#include &lt;thread&gt;\n\nstruct mutex {\n    void lock() {\n        while (locked_.test_and_set(std::memory_order_acquire)) {\n            std::this_thread::yield();\n            // locked_.wait(true);          // C++20\n        }\n    }\n\n    void unlock() {\n        locked_.clear(std::memory_order_release);\n    }\nprivate:\n    std::atomic_flag locked_ = ATOMIC_FLAG_INIT;\n\n};\nIn the above implementation, if the lock is taken, test_and_set() will return the old value of locked_, which is true and we keep spinning.\nNote that, std::this_thread::yield() is a hint to the OS to relinquish control and run any other higher-priority thread waiting in the queue. This may result in a thread context-switch.\nAlso, the standard explicitly says that, you cannot call unlock() on a mutex that you do not own. If the thread calling unlock() on a mutex, is not the same as the owner of the lock on the mutex, this results in undefined behavior.\n\n\n\nC++20 introduced atomic waiting operations on std::atomic_flag. In pseudo-code, wait(old_value) works as follows:\nwhile(true){\n    if(x.test() == old_value){\n        // Block until x is notified using notify_one() or notify_all(), or the thread is unblocked spuriously\n    }\n    else{\n        break;\n    }\n}\n\n\n\n#include &lt;iostream&gt;\n#include &lt;atomic&gt;\n#include &lt;thread&gt;\n\nstruct mutex {\n    void lock() {\n        while (locked_.test_and_set(std::memory_order_acquire)) {\n            locked_.wait(true);      \n        }\n    }\n\n    void unlock() {\n        locked_.clear(std::memory_order_release);\n        locked_.notify_one();\n    }\nprivate:\n    std::atomic_flag locked_ = ATOMIC_FLAG_INIT;\n};"
   },
   {
     "objectID": "posts/implementing-mutex/index.html#spinlock-based-implementation-of-a-mutex.",
     "href": "posts/implementing-mutex/index.html#spinlock-based-implementation-of-a-mutex.",
     "title": "Implementing a mutex",
     "section": "",
-    "text": "#include &lt;iostream&gt;\n#include &lt;atomic&gt;\n#include &lt;thread&gt;\n\nstruct mutex {\n    void lock() {\n        while (locked_.test_and_set(std::memory_order_acquire)) {\n            std::this_thread::yield();\n        }\n    }\n\n    void unlock() {\n        locked_.clear(std::memory_order_release);\n    }\nprivate:\n    std::atomic_flag locked_ = ATOMIC_FLAG_INIT;\n\n};\nNote that, std::this_thread::yield() is a hint to the OS to relinquish control and run any other higher-priority thread waiting in the queue. This may result in a thread context-switch.\nAlso, the standard explicitly says that, you cannot call unlock() on a mutex that you do not own. If the thread calling unlock() on a mutex, is not the same as the owner of the lock on the mutex, this results in undefined behavior."
+    "text": "#include &lt;iostream&gt;\n#include &lt;atomic&gt;\n#include &lt;thread&gt;\n\nstruct mutex {\n    void lock() {\n        while (locked_.test_and_set(std::memory_order_acquire)) {\n            std::this_thread::yield();\n            // locked_.wait(true);          // C++20\n        }\n    }\n\n    void unlock() {\n        locked_.clear(std::memory_order_release);\n    }\nprivate:\n    std::atomic_flag locked_ = ATOMIC_FLAG_INIT;\n\n};\nIn the above implementation, if the lock is taken, test_and_set() will return the old value of locked_, which is true and we keep spinning.\nNote that, std::this_thread::yield() is a hint to the OS to relinquish control and run any other higher-priority thread waiting in the queue. This may result in a thread context-switch.\nAlso, the standard explicitly says that, you cannot call unlock() on a mutex that you do not own. If the thread calling unlock() on a mutex, is not the same as the owner of the lock on the mutex, this results in undefined behavior."
   },
   {
     "objectID": "posts/implementing-mutex/index.html#what-if-memory-ordering-is-changed-from-acquire-release-to-relaxed",
@@ -4275,5 +4275,19 @@
     "title": "Implementing a mutex",
     "section": "",
     "text": "A store with memory_order_released synchronizes with a load with memory_order_acquire.\nConsider the following interleaving with memory_order_relaxed."
+  },
+  {
+    "objectID": "posts/implementing-mutex/index.html#stdatomic_flagwaitbool-old-stdmemory_order-order-api",
+    "href": "posts/implementing-mutex/index.html#stdatomic_flagwaitbool-old-stdmemory_order-order-api",
+    "title": "Implementing a mutex",
+    "section": "",
+    "text": "C++20 introduced atomic waiting operations on std::atomic_flag. In pseudo-code, wait(old_value) works as follows:\nwhile(true){\n    if(x.test() == old_value){\n        // Block until x is notified using notify_one() or notify_all(), or the thread is unblocked spuriously\n    }\n    else{\n        break;\n    }\n}"
+  },
+  {
+    "objectID": "posts/implementing-mutex/index.html#a-futex-style-spinlock",
+    "href": "posts/implementing-mutex/index.html#a-futex-style-spinlock",
+    "title": "Implementing a mutex",
+    "section": "",
+    "text": "#include &lt;iostream&gt;\n#include &lt;atomic&gt;\n#include &lt;thread&gt;\n\nstruct mutex {\n    void lock() {\n        while (locked_.test_and_set(std::memory_order_acquire)) {\n            locked_.wait(true);      \n        }\n    }\n\n    void unlock() {\n        locked_.clear(std::memory_order_release);\n        locked_.notify_one();\n    }\nprivate:\n    std::atomic_flag locked_ = ATOMIC_FLAG_INIT;\n};"
   }
 ]

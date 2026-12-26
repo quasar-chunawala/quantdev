@@ -1629,21 +1629,24 @@ background-color: null;
 font-style: inherit;">std::</span>this_thread::yield<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">();</span></span>
-<span id="cb1-9">        <span class="op" style="color: #5E5E5E;
+<span id="cb1-9">            <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">// locked_.wait(true);          // C++20</span></span>
+<span id="cb1-10">        <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">}</span></span>
-<span id="cb1-10">    <span class="op" style="color: #5E5E5E;
+<span id="cb1-11">    <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">}</span></span>
-<span id="cb1-11"></span>
-<span id="cb1-12">    <span class="dt" style="color: #AD0000;
+<span id="cb1-12"></span>
+<span id="cb1-13">    <span class="dt" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">void</span> unlock<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">()</span> <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">{</span></span>
-<span id="cb1-13">        <span class="va" style="color: #111111;
+<span id="cb1-14">        <span class="va" style="color: #111111;
 background-color: null;
 font-style: inherit;">locked_</span><span class="op" style="color: #5E5E5E;
 background-color: null;
@@ -1654,16 +1657,16 @@ background-color: null;
 font-style: inherit;">std::</span>memory_order_release<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">);</span></span>
-<span id="cb1-14">    <span class="op" style="color: #5E5E5E;
+<span id="cb1-15">    <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">}</span></span>
-<span id="cb1-15"><span class="kw" style="color: #003B4F;
+<span id="cb1-16"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">private</span><span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">:</span></span>
-<span id="cb1-16">    <span class="bu" style="color: null;
+<span id="cb1-17">    <span class="bu" style="color: null;
 background-color: null;
 font-style: inherit;">std::</span>atomic_flag <span class="va" style="color: #111111;
 background-color: null;
@@ -1672,18 +1675,184 @@ background-color: null;
 font-style: inherit;">=</span> ATOMIC_FLAG_INIT<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">;</span></span>
-<span id="cb1-17"></span>
-<span id="cb1-18"><span class="op" style="color: #5E5E5E;
+<span id="cb1-18"></span>
+<span id="cb1-19"><span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">};</span></span></code></pre></div></div>
+<p>In the above implementation, if the lock is taken, <code>test_and_set()</code> will return the old value of <code>locked_</code>, which is <code>true</code> and we keep spinning.</p>
 <p>Note that, <code>std::this_thread::yield()</code> is a hint to the OS to relinquish control and run any other higher-priority thread waiting in the queue. This may result in a thread context-switch.</p>
 <p>Also, the standard explicitly says that, you cannot call <code>unlock()</code> on a mutex that you do not own. If the thread calling <code>unlock()</code> on a mutex, is not the same as the owner of the lock on the mutex, this results in undefined behavior.</p>
 </section>
+<section id="stdatomic_flagwaitbool-old-stdmemory_order-order-api" class="level2">
+<h2 class="anchored" data-anchor-id="stdatomic_flagwaitbool-old-stdmemory_order-order-api"><code>std::atomic_flag::wait(bool old, std::memory_order order)</code> API</h2>
+<p>C++20 introduced atomic waiting operations on <code>std::atomic_flag</code>. In pseudo-code, <code>wait(old_value)</code> works as follows:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode cpp code-with-copy"><code class="sourceCode cpp"><span id="cb2-1"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">while</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">true</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">){</span></span>
+<span id="cb2-2">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span>x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>test<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">()</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> old_value<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">){</span></span>
+<span id="cb2-3">        <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">// Block until x is notified using notify_one() or notify_all(), or the thread is unblocked spuriously</span></span>
+<span id="cb2-4">    <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span></span>
+<span id="cb2-5">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">else</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span></span>
+<span id="cb2-6">        <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">break</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb2-7">    <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span></span>
+<span id="cb2-8"><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span></span></code></pre></div></div>
 </section>
-<section id="section" class="level1">
-<h1></h1>
+<section id="a-futex-style-spinlock" class="level2">
+<h2 class="anchored" data-anchor-id="a-futex-style-spinlock">A futex-style spinlock</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode cpp code-with-copy"><code class="sourceCode cpp"><span id="cb3-1"><span class="pp" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">#include </span><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">&lt;iostream&gt;</span></span>
+<span id="cb3-2"><span class="pp" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">#include </span><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">&lt;atomic&gt;</span></span>
+<span id="cb3-3"><span class="pp" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">#include </span><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">&lt;thread&gt;</span></span>
+<span id="cb3-4"></span>
+<span id="cb3-5"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">struct</span> mutex <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span></span>
+<span id="cb3-6">    <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">void</span> lock<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">()</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span></span>
+<span id="cb3-7">        <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">while</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">locked_</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>test_and_set<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">std::</span>memory_order_acquire<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">))</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span></span>
+<span id="cb3-8">            <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">locked_</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>wait<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">true</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">);</span>      </span>
+<span id="cb3-9">        <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span></span>
+<span id="cb3-10">    <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span></span>
+<span id="cb3-11"></span>
+<span id="cb3-12">    <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">void</span> unlock<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">()</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span></span>
+<span id="cb3-13">        <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">locked_</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>clear<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">(</span><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">std::</span>memory_order_release<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">);</span></span>
+<span id="cb3-14">        <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">locked_</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>notify_one<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">();</span></span>
+<span id="cb3-15">    <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span></span>
+<span id="cb3-16"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">private</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span></span>
+<span id="cb3-17">    <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">std::</span>atomic_flag <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">locked_</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ATOMIC_FLAG_INIT<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb3-18"><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">};</span></span></code></pre></div></div>
 
 
+</section>
 </section>
 
  ]]></description>

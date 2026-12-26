@@ -26,6 +26,7 @@ struct mutex {
     void lock() {
         while (locked_.test_and_set(std::memory_order_acquire)) {
             std::this_thread::yield();
+            // locked_.wait(true);          // C++20
         }
     }
 
@@ -37,9 +38,46 @@ private:
 
 };
 ```
+In the above implementation, if the lock is taken, `test_and_set()` will return the old value of `locked_`, which is `true` and we keep spinning. 
 
 Note that, `std::this_thread::yield()` is a hint to the OS to relinquish control and run any other higher-priority thread waiting in the queue. This may result in a thread context-switch. 
 
 Also, the standard explicitly says that, you cannot call `unlock()` on a mutex that you do not own. If the thread calling `unlock()` on a mutex, is not the same as the owner of the lock on the mutex, this results in undefined behavior. 
 
-#
+## `std::atomic_flag::wait(bool old, std::memory_order order)` API
+
+C++20 introduced atomic waiting operations on `std::atomic_flag`. In pseudo-code, `wait(old_value)` works as follows:
+
+```cpp
+while(true){
+    if(x.test() == old_value){
+        // Block until x is notified using notify_one() or notify_all(), or the thread is unblocked spuriously
+    }
+    else{
+        break;
+    }
+}
+```
+
+## A futex-style spinlock
+
+```cpp
+#include <iostream>
+#include <atomic>
+#include <thread>
+
+struct mutex {
+    void lock() {
+        while (locked_.test_and_set(std::memory_order_acquire)) {
+            locked_.wait(true);      
+        }
+    }
+
+    void unlock() {
+        locked_.clear(std::memory_order_release);
+        locked_.notify_one();
+    }
+private:
+    std::atomic_flag locked_ = ATOMIC_FLAG_INIT;
+};
+```
