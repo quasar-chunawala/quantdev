@@ -491,7 +491,33 @@ Acquire and release barriers are often used together. Thread t1 writes atomic va
 
 The result is that all memory writes that happen in t1 before the barrier become visible in thread t2 after the barrier. Thread 1 prepares data (does some writes) then **releases** (publishes) it by updating atomic variable `x`. Thread 2 **acquires** atomic variable `x` and the data is guaranteed to be visible. It's important to note that it has to be the same atomic variable `x` for this synchronization to work.
 
-## Challenge question
+## Custom Implementation of an `std::atomic<int>::fetch_max(int)` operation.
+
+Suppose we are interested to design an atomic `fetch_max`. Here's how we could do it:
+
+```cpp
+#include <atomic>
+
+int fetch_max(std::atomic<int>& target, int value){     // We always return the oldest value
+    int expected = target.load();  // [1]
+
+    while(expected < value && !target.compare_exchange_weak(expected, value));  // [2]
+
+    // 1. Assume that no thread beat us to the CAS loop. If value(2) < expected(10), then target is already the largest.
+    // And we don't need to spin at all. This is the intuition behind spinning only if expected < value.
+    // 2. Again assume no thread beat us to the CAS loop. If expected(10) < value(20), then we need to atomically replace the contents of target with value. 
+    // CAS(expected, value) returns true, so !CAS(expected, value) breaks the spin loop.
+    // 3. If another thread interleaves and manages to update target between [1] and [2]. 
+    // a) Assume expected_old = 10, value = 20, target updated to = 30.
+    // In this case, CAS fails, we spin an extra time and expected is now reloaded.
+    // In the second iteration, we return expected = 30.
+    // b) Assume expected_old = 10, value = 2, target updated to 30. 
+    // In this case, expected is replaced by reference with 30
+    return expected;
+}
+```
+
+## Reasoning about `memory_order`
 
 Observe the following code snippet. What is the output of lines (q) and (s)?
 

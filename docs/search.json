@@ -4289,5 +4289,19 @@
     "title": "Implementing a mutex",
     "section": "",
     "text": "#include &lt;iostream&gt;\n#include &lt;atomic&gt;\n#include &lt;thread&gt;\n\nstruct mutex {\n    void lock() {\n        while (locked_.test_and_set(std::memory_order_acquire)) {\n            locked_.wait(true);      \n        }\n    }\n\n    void unlock() {\n        locked_.clear(std::memory_order_release);\n        locked_.notify_one();\n    }\nprivate:\n    std::atomic_flag locked_ = ATOMIC_FLAG_INIT;\n};"
+  },
+  {
+    "objectID": "posts/memory_barriers/index.html#custom-implementation-of-an-stdatomicintfetch_maxint-operation.",
+    "href": "posts/memory_barriers/index.html#custom-implementation-of-an-stdatomicintfetch_maxint-operation.",
+    "title": "Memory Barriers",
+    "section": "Custom Implementation of an std::atomic<int>::fetch_max(int) operation.",
+    "text": "Custom Implementation of an std::atomic&lt;int&gt;::fetch_max(int) operation.\nSuppose we are interested to design an atomic fetch_max. Here’s how we could do it:\n#include &lt;atomic&gt;\n\nint fetch_max(std::atomic&lt;int&gt;& target, int value){     // We always return the oldest value\n    int expected = target.load();  // [1]\n\n    while(expected &lt; value && !target.compare_exchange_weak(expected, value));  // [2]\n\n    // 1. Assume that no thread beat us to the CAS loop. If value(2) &lt; expected(10), then target is already the largest.\n    // And we don't need to spin at all. This is the intuition behind spinning only if expected &lt; value.\n    // 2. Again assume no thread beat us to the CAS loop. If expected(10) &lt; value(20), then we need to atomically replace the contents of target with value. \n    // CAS(expected, value) returns true, so !CAS(expected, value) breaks the spin loop.\n    // 3. If another thread interleaves and manages to update target between [1] and [2]. \n    // a) Assume expected_old = 10, value = 20, target updated to = 30.\n    // In this case, CAS fails, we spin an extra time and expected is now reloaded.\n    // In the second iteration, we return expected = 30.\n    // b) Assume expected_old = 10, value = 2, target updated to 30. \n    // In this case, expected is replaced by reference with 30\n    return expected;\n}"
+  },
+  {
+    "objectID": "posts/memory_barriers/index.html#reasoning-about-memory_order",
+    "href": "posts/memory_barriers/index.html#reasoning-about-memory_order",
+    "title": "Memory Barriers",
+    "section": "Reasoning about memory_order",
+    "text": "Reasoning about memory_order\nObserve the following code snippet. What is the output of lines (q) and (s)?\n// Thread-1\nx.store(1, std::memory_order_relaxed);\ny.store(2, std::memory_order_release);\nx.store(3, std::memory_order_relaxed);\nz.store(4, std::memory_order_release);\nx.store(5, std::memory_order_relaxed);\n\n//Thread-2\nwhile(y.load(std::memory_order_acquire)!=2){}   // p\nstd::cout &lt;&lt; x.load(std::memory_order_relaxed); // q\nwhile(z.load(std::memory_order_acquire)!=4){}   // r\nstd::cout &lt;&lt; x.load(std::memory_order_relaxed); // s\nFor more such questions, visit getcracked.io"
   }
 ]
