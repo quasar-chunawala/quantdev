@@ -2,17 +2,16 @@
 title: "C++20 concepts"
 author: "Quasar"
 date: "2024-12-07"
-categories: [C++]      
-image: "cpp.jpg"
+categories: [C++] 
 toc: true
+aliases:
+  - /posts/c++20-concepts/index.html
 toc-depth: 3
 ---
 
 # Introduction
 
-A class template, function template (including lambdas) may be associated with a **constraint**, which specifies requirements on the template arguments. This can be used to select the most appropriate function overload or template specialization.
-
-A **concept** is a named set of such constraints. A **concept** is ultimately a logical predicate $P(x)$, evaluated at compile-time, where $x$ represents template parameters. A function or class template constrained by the concept $P$, will work only for template arguments that satisfy $P$.
+A **concept** in C++ is just a logical predicate. You can think of a concept as a function that accepts a type `T` as an input, asserts if the predicate `P<T>` evaluates to `true`, at compile-time. If the predicate `P<T>` evaluates to `std::true_type`, we say that the predicate is satisfied. If the predicate `P<T>` evaluates to `std::false_type` at compile-time, this results in compilation errors. This allows us to constrain generic code in C++ - function templates, class templates, variable template, alias template, in a way, that the template types satisfy a named set of requirements.
 
 Consider the templated function:
 
@@ -46,50 +45,18 @@ The `sum` function returns the result of applying the binary `operator+(T,T)` on
 
 Therefore, just by looking at the declaration of this function, without inspecting its body, we cannot really say what this function may accept as input and what it does.
 
-The intention for our `sum` function template is to allow passing only types that support arithmetic operations. One way is to use `std::enable_if`:
-
 ```cpp
 #include <iostream>
 #include <complex>
 #include <type_traits>
 
-template<typename T, 
-        typename = typename std::enable_if<std::is_arithmetic_v<T>,T>>
-T sum(T const a, T const b){
-    return (a + b);
-}
-
-int main()
-{
-    using namespace std::literals::complex_literals;
-
-    int x{2}, y{3};
-
-    sum(x, y);
-    sum(2.71828, 3.14159);
-    sum(std::complex{1.0 + 1.0i}, std::complex{1.0 - 1.0i});
-    sum("42", "1");    
-
-    return 0;
-}
-```
-
-[Compiler Explorer](https://godbolt.org/z/YEGvo7Yx1)
-
-We added an anonymous template parameter which calls the *type metafunction* `std::enable_if<C,T>` from the `type_traits` library. If the condition `C` evaluates to `std::true_type`, then `std::enable_if<C,T>` returns `T`. Since `std::is_arithmetic_v<const char*>` returns `false_type`, `enable_if` meta-function doesn't return anything and the code will not build.
-
-With this implementation, the code readability has decreased. The second type template parameter is difficult to read and certainly requires good TMP knowledge. The compiler error messages could also be cryptic.
-
-We can improve these two aspects (code readability and compiler error messages) in C++ 20 by using constraints. These are introduced with the `requires` keyword as follows:
-
-```cpp
-#include <iostream>
-#include <complex>
-#include <type_traits>
-#include <concepts>
+namespace dev{
+    template<typename T>
+    concept arithmetic = std::is_integral_v<T> || std::is_floating_point_v<T>;
+};
 
 template<typename T>
-requires std::is_arithmetic_v<T>
+requires dev::arithmetic<T>
 T sum(T const a, T const b){
     return (a + b);
 }
@@ -100,68 +67,23 @@ int main()
 
     sum(x, y);
     sum(2.71828, 3.14159);
-    sum("42", "1");    
+    //sum("42", "1");  // arithmetic<std::string> evaluates to false  
 
     return 0;
 }
 ```
 
-[Compiler Explorer](https://godbolt.org/z/Tz84aM834)
+[Compiler Explorer](https://compiler-explorer.com/z/Wq8f93Eer)
 
 The compiler error message is more meaningful and states that the constraint `is_arithmetic_v<const char*>` evaluates to `false`. 
 
-The `requires` keyword introduces a clause, called the *requires* clasuse, that defines constraints on the template parameters. A constraint is a predicate that evaluates to `true` or `false` at compile-time. The expression used in the previous example, `std::is_arithmetic_v<T>` is simply using a standard type-trait. 
-
 # Defining Concepts
 
-Many constraints are generic and can be used in multiple places. For example, the functions below require that the type `T` be arithmetic.
-
-```cpp
-/* Add 2 scalars */
-template<typename T>
-requires std::is_arithmetic_v<T>
-T operator+(T const v1, T const v2){
-  return (v1 + v2);
-}
-
-/* Add 2 vectors component-wise */
-template<typename T>
-requires std::is_arithmetic_v<T>
-std::vector<T> operator+(std::vector<T> const v1, std::vector<T> const v2){
-  std::vector<T> result{v1};
-
-  for(int i{0};i<v1.size();++i){
-    result[i] = v1[i] + v2[i];
-  }
-
-  return result;
-}
-
-/* Multiply 2 scalars */
-template<typename T>
-requires std::is_arithmetic_v<T>
-T operator*(T const a, T const b){
-  return (a * b);
-}
-
-/* Scalar multiplication of a vector v*/
-template<typename T>
-requires std::is_arithmetic_v<T>
-std::vector<T> operator*(T k, std::vector<T> v){
-  std::vector<T> result{v};
-  std::transform(std::begin(v), std::end(v), std::begin(result), [&](auto element){
-    return (k * element);
-  });
-
-  return result;
-}
-```
-
-To avoid this repetitive code, we can defined a named constraint that can be reused in multiple places. A named constraint is called a concept. A concept is defined with the `concept` keyword. Here is an example:
+A named constraint is called a concept. A concept is defined with the `concept` keyword. Here is an example:
 
 ```cpp
 template<typename T>
-concept arithmetic = std::is_arithmetic_v<T>;
+concept arithmetic = std::is_integral_v<T> || std::is_floating_point_v<T>;
 ```
 
 Even though they are assigned a boolean value, concept names should not contain verbs. They represent requirements and are used as attributes or qualifiers on template parameters. So, prefer names like *arithmetic*, *copyable*, *serializable*, *container* and not `is_arithmetic`, `is_copyable`, `is_serializable` and `is_container`. The `arithmetic` concept can be used as follows:
@@ -173,7 +95,7 @@ Even though they are assigned a boolean value, concept names should not contain 
 #include<vector>
 
 template<typename T>
-concept arithmetic = std::is_arithmetic_v<T>;
+concept arithmetic = std::is_integral_v<T> || std::is_floating_point_v<T>;
 
 /* Add 2 scalars */
 template<arithmetic T>
@@ -232,7 +154,7 @@ Consider the case where we want to define a template that only takes container t
 
 - They have the member functions `begin()`, `end()`, `cbegin()` and `cend()` that return iterators and constant iterators to the first and one-past-the-last element in the container. 
 
-We can define as `is_container` type trait as follows:
+We can define an `is_container` type trait as follows:
 
 ```cpp
 #include <type_traits>
@@ -293,17 +215,6 @@ requires(parameter-list){
 It is a *prvalue expression* of type `bool` that describes the constraints on some template arguments. Such an expression is `true` if the constraints are satisfied and `false` otherwise.
 
 The substitution of template arguments into a `requires` expression used in the declaration of a templated entity may result in the formation of invalid types or expressions, or the violation of the semantic constraints of the requirements. In such cases, the `requires`-expression evaluates to `false` and does not cause the program to be ill-formed.
-
-## Simple requirements
-
-A **simple requirement** is an expression that is not evaluated but only checked for correctness. The expression must be valid for the requirement to be evaluated to `true`. 
-
-```cpp
-template<typename T>
-concept arithmetic requires(T a){
-  std::is_arithmetic_v<T>;
-};
-```
 
 ## Type requirements
 
@@ -437,21 +348,12 @@ It is introduced by the `requires` keyword. Suppose we want to define a function
 We define a concept called `HomogenousRange` as follows:
 
 ```cpp
-/* 
-Template Metaprogramming 
-Mariusz Bancila  
-*/
-template<typename T, typename... Ts>
-inline constexpr bool are_same_v = 
-  std::conjunction_v<std::is_same<T,Ts>...>;
-
-template <typename... T>
-concept HomogenousRange = requires(T... t)
+template <typename T, typename... Ts>
+concept HomogenousRange = requires(T t, Ts... ts)
 {
-  (... + t);
-  requires are_same_v<T...>;
-  requires sizeof...(T) > 1;
-}
+  (... + ts);
+  requires ((std::is_same_v<T, Ts>) && ...);
+};
 ```
 
 This concept contains one simple requirement and two nested requirements. `std::conjunction_v<B1,...,BN>` is a type metafunction that forms the logical conjunction of conditions `B1`,...,`BN`, effectively performing a logical AND on the sequence. It works as follows:
@@ -459,13 +361,11 @@ This concept contains one simple requirement and two nested requirements. `std::
 - If `sizeof...(B)==0`, `std::true_type` otherwise
 - The first type `Bi` in `B1,...,BN` for which `Bi` is `false` or `BN` if there is no such type.
 
-The pattern `std::is_same<T,Ts>...` is expanded as 
+The pattern `std::is_same_v<T,Ts> && ...` is expanded as 
 
+```cpp
+std::is_same_v<T,T1> && std::is_same_v<T,T2> && ... && std::is_same_v<T,Tn>
 ```
-std::is_same<T,T1>,std::is_same<T,T2>,...,std::is_same<T,Tn>
-```
-
-Akin to the logical AND operation, if all of them evaluate to `std::true_type`, the type metafunction `std::conjunction_v<B1,...,Bn` returns `std::true_type`. 
 
 The simple requirement `(... + t)` specifies that left fold expression (adding all the arguments) is a valid operation.
 
@@ -474,38 +374,29 @@ Using this concept, we can define the variadic function template:
 ```cpp
 #include<iostream>
 #include<type_traits>
-#include<concepts>
 
-/* 
-Template Metaprogramming 
-Mariusz Bancila  
-*/
-template<typename T, typename... Ts>
-inline constexpr bool are_same_v = 
-  std::conjunction_v<std::is_same<T,Ts>...>;
-
-template <typename... T>
-concept HomogenousRange = requires(T... t)
+template <typename T, typename... Ts>
+concept HomogenousRange = requires(T t, Ts... ts)
 {
-  (... + t);
-  requires are_same_v<T...>;
-  requires sizeof...(T) > 1;
+  (... + ts);
+  requires ((std::is_same_v<T, Ts>) && ...);
 };
 
-template<typename... T>
-requires HomogenousRange<T...>
-std::common_type_t<T...> sum(T&&... args){
-    return (... + args);
+template<typename T, typename... Ts>
+requires HomogenousRange<T, Ts...>
+std::common_type_t<Ts...> sum(T first, Ts&&... args){
+    return (first + ... + args);
 }
 
 int main()
 {
     auto result = sum(1, 2, 3, 4, 5);
+    std::cout << "Sum = " << result;
     return 0;
 }
 ```
 
-[Compiler Explorer](https://godbolt.org/z/G1jdxT54e)
+[Compiler Explorer](https://compiler-explorer.com/z/G9Wqdhjco)
 
 # Composing constraints
 
