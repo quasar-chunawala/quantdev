@@ -7,6 +7,8 @@ toc: true
 aliases:
   - /posts/c++20-concepts/index.html
 toc-depth: 3
+filters:
+   - include-code-files
 ---
 
 # Introduction
@@ -218,6 +220,13 @@ The substitution of template arguments into a `requires` expression used in the 
 
 ## Simple requirements.
 
+A [simple requirement](https://en.cppreference.com/cpp/language/requires) only compiles the expressions and asserts that the expression is valid.
+
+```cpp
+template<typename T>
+concept Addable = requires(T a, T b){
+  a + b; 
+}
 
 ## Type requirements
 
@@ -291,48 +300,12 @@ A compound requirement has the form:
 
 and asserts the properties of the named expression. Both the `noexcept` and the `return_type_requirement` are optional. 
 
-Let's code up a couple of examples. 
+Let's see an example of compound requirements from actual `libc++` source code.
 
-In the below example, we define a `NonThrowing` to check if a function is marked with the `noexcept` specifier.
+As a first example, let's look at the definition of `bidirectional_iterator`. As you know, iterators are a generalization of pointers in C++. The `bidirectional_iterator` must be a `forward_iterator`. In addition, it has two compound requirements: a `bidirectional_iterator` must support constant-time $O(1)$ pre-decrement and post-decrement. 
 
-```cpp
-#include<iostream>
-#include<type_traits>
-#include<concepts>
-
-/* 
-Template Metaprogramming 
-Mariusz Bancila  
-*/
-template<typename T>
-void f(T) noexcept {}
-
-template<typename T>
-void g(T) {}
-
-template <typename F, typename... T>
-concept NonThrowing = requires(F&& func, T... t){
-  {func(t...)} noexcept;
-};
-
-template<typename F, typename... T>
-requires NonThrowing<F,T...>
-void invoke(F&& func, T... t)
-{
-  func(t...);
-}
-
-int main()
-{
-    invoke(f<double>, 100.0);
-    // invoke(g<double>, 100.0); //Error
-    return 0;
-}
+```{.cpp include="./concepts.h" start-line=208 end-line=214 code-line-numbers="true" filename="__iterator/concepts.h"}
 ```
-
-[Compiler Explorer](https://godbolt.org/z/YncT6bchn)
-
-The call `invoke(g<double>,100.0)` is not valid, because `g<double>` may throw an exception, which results in `NonThrowing<F,T...>` to evaluating as `false`.
 
 ## Nested requirements
 
@@ -403,9 +376,7 @@ int main()
 
 # Composing constraints
 
-Constraints can be composed using `&&` and `||` operators. A composition of two constraints using the `&&` operator is called a conjunction and the composition of two constraints using the `||` operator is called a disjunction.
-
-For a conjunction to be true, both constraints must be true. For a disjunction to be true, atleast one of the constraints must be true.
+Constraints can be composed using `&&` and `||` operators. 
 
 ```cpp
 template<typename T, typename U>
