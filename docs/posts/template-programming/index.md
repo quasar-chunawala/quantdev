@@ -2,7 +2,8 @@
 title: "Template programming"
 author: "`dev::author`"
 date: "2024-11-10"
-categories: [C++]      
+categories: [C++]
+subcategory: "Templates & Metaprogramming"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

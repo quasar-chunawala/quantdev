@@ -2,7 +2,8 @@
 title: "Custom iterators and Iterator concepts"
 author: "`dev::author`"
 date: "2025-05-05"
-categories: [C++]      
+categories: [C++]
+subcategory: "Standard Library Internals"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

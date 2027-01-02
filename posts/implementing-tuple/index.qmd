@@ -3,6 +3,7 @@ title: "Implementing your own version of std::tuple"
 author: "`dev::author`"
 date: "2025-08-23"
 categories: [C++]
+subcategory: "Standard Library Internals"
 toc: true
 toc-depth: 3
 ---

@@ -2,7 +2,8 @@
 title: "SFINAE"
 author: "`dev::author`"
 date: "2024-12-07"
-categories: [C++]      
+categories: [C++]
+subcategory: "Templates & Metaprogramming"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

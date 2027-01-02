@@ -3,6 +3,7 @@ title: "Implementing a reader-writer lock"
 author: "`dev::author`"
 date: "2026-12-24"
 categories: [C++]
+subcategory: "Concurrency"
 toc: true
 toc-depth: 3
 ---

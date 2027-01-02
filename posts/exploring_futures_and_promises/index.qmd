@@ -2,7 +2,8 @@
 title: "Futures and promises"
 author: "`dev::author`"
 date: "2026-12-25"
-categories: [C++]      
+categories: [C++]
+subcategory: "Concurrency"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

@@ -2,7 +2,8 @@
 title: "Recursive TMP"
 author: "`dev::author`"
 date: "2025-08-23"
-categories: [C++]      
+categories: [C++]
+subcategory: "Templates & Metaprogramming"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

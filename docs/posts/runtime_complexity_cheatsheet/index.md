@@ -2,7 +2,8 @@
 title: "Runtime complexity cheatsheet"
 author: "`dev::author`"
 date: "2026-01-08"
-categories: [C++]      
+categories: [C++]
+subcategory: "Coding Exercises"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

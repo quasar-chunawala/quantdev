@@ -2,7 +2,8 @@
 title: "Objects, Pointers and References"
 author: "`dev::author`"
 date: "2025-12-12"
-categories: [C++]      
+categories: [C++]
+subcategory: "Language Fundamentals"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

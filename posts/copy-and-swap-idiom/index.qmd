@@ -2,7 +2,8 @@
 title: "Copy-and-swap idiom"
 author: "`dev::author`"
 date: "2024-12-10"
-categories: [C++]      
+categories: [C++]
+subcategory: "Idioms & Design Patterns"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

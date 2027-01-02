@@ -2,7 +2,8 @@
 title: "C++ Ranges"
 author: "`dev::author`"
 date: "2025-01-31"
-categories: [C++]      
+categories: [C++]
+subcategory: "Standard Library Internals"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

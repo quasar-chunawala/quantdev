@@ -2,7 +2,8 @@
 title: "Currying and partial function application"
 author: "`dev::author`"
 date: "2024-12-11"
-categories: [C++]      
+categories: [C++]
+subcategory: "Language Fundamentals"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

@@ -2,7 +2,8 @@
 title: "CRTP(Curiously recurring template pattern)"
 author: "`dev::author`"
 date: "2024-12-28"
-categories: [C++]      
+categories: [C++]
+subcategory: "Idioms & Design Patterns"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

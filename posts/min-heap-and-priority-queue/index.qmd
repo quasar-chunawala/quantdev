@@ -2,7 +2,8 @@
 title: "Min-heap and `std::priority_queue`"
 author: "`dev::author`"
 date: "2026-12-16"
-categories: [C++] 
+categories: [C++]
+subcategory: "Standard Library Internals"
 toc: true
 toc-depth: 3
 ---

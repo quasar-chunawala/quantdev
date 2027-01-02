@@ -3,6 +3,7 @@ title: "Implementing LRU Cache"
 author: "`dev::author`"
 date: "2026-12-21"
 categories: [C++]
+subcategory: "Coding Exercises"
 toc: true
 toc-depth: 3
 ---

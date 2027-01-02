@@ -2,7 +2,8 @@
 title: "Implementing `std::variant`"
 author: "`dev::author`"
 date: "2026-04-10"
-categories: [C++]      
+categories: [C++]
+subcategory: "Standard Library Internals"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

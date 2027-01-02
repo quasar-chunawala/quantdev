@@ -2,7 +2,8 @@
 title: The Visitor pattern and multiple dispatch
 author: "`dev::author`"
 date: "2026-04-11"
-categories: [C++]      
+categories: [C++]
+subcategory: "Idioms & Design Patterns"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

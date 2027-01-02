@@ -2,7 +2,8 @@
 title: "C++ Type erasure"
 author: "`dev::author`"
 date: "2025-12-18"
-categories: [C++]      
+categories: [C++]
+subcategory: "Idioms & Design Patterns"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

@@ -2,7 +2,8 @@
 title: "Type Traits 101"
 author: "`dev::author`"
 date: "2024-11-25"
-categories: [C++]      
+categories: [C++]
+subcategory: "Templates & Metaprogramming"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

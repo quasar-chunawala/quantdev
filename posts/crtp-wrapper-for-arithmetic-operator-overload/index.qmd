@@ -2,7 +2,8 @@
 title: "A CRTP Wrapper for overloading arithmetic operators"
 author: "`dev::author`"
 date: "2026-06-13"
-categories: [C++]      
+categories: [C++]
+subcategory: "Idioms & Design Patterns"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

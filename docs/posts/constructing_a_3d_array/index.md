@@ -2,7 +2,8 @@
 title: "Constructing a 3D Array"
 author: "`dev::author`"
 date: "2026-01-06"
-categories: [C++]      
+categories: [C++]
+subcategory: "Coding Exercises"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

@@ -2,7 +2,8 @@
 title: "Thread-Safe Stack Implementation"
 author: "`dev::author`"
 date: "2025-02-23"
-categories: [C++]      
+categories: [C++]
+subcategory: "Concurrency"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

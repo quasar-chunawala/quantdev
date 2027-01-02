@@ -2,7 +2,8 @@
 title: "A note on `make_shared<T>(Args&&...)` and `make_unique<T>(Args&&...)`"
 author: "`dev::author`"
 date: "2025-05-04"
-categories: [C++]      
+categories: [C++]
+subcategory: "Resource Management"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

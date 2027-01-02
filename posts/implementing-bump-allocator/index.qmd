@@ -3,6 +3,7 @@ title: "Implementing a bump allocator"
 author: "`dev::author`"
 date: "2026-12-15"
 categories: [C++]
+subcategory: "Resource Management"
 toc: true
 toc-depth: 3
 ---

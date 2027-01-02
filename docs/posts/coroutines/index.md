@@ -2,7 +2,8 @@
 title: "Coroutines"
 author: "`dev::author`"
 date: "2025-11-12"
-categories: [C++]    
+categories: [C++]
+subcategory: "Concurrency"
 image: "cpp.jpg"
 jupyter: quantdev-venv
 toc: true

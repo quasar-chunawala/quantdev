@@ -2,7 +2,8 @@
 title: "Linkers, Loaders and Shared Libraries"
 author: "`dev::author`"
 date: "2026-05-30"
-categories: [C++]      
+categories: [C++]
+subcategory: "Build & Tooling"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

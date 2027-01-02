@@ -4,7 +4,8 @@ title: "Quake-3 fast inverse square root algorithm"
 jupyter: quantdev_pipx_kernel
 author: "`dev::author`"
 date: "2026-06-21"
-categories: [C++]      
+categories: [C++]
+subcategory: "Language Fundamentals"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

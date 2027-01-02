@@ -2,7 +2,8 @@
 title: "Lock-free SPSC Queue"
 author: "`dev::author`"
 date: "2025-12-05"
-categories: [C++]      
+categories: [C++]
+subcategory: "Concurrency"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

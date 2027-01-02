@@ -2,7 +2,8 @@
 title: "Lambda Functions"
 author: "`dev::author`"
 date: "2025-12-13"
-categories: [C++]      
+categories: [C++]
+subcategory: "Language Fundamentals"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

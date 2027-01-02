@@ -2,7 +2,8 @@
 title: "C++20 concepts"
 author: "Quasar"
 date: "2024-12-07"
-categories: [C++] 
+categories: [C++]
+subcategory: "Templates & Metaprogramming"
 toc: true
 aliases:
   - /posts/c++20-concepts/index.html

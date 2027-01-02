@@ -2,7 +2,8 @@
 title: "`unique_lock` and `shared_lock`"
 author: "`dev::author`"
 date: "2026-12-23"
-categories: [C++]      
+categories: [C++]
+subcategory: "Concurrency"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

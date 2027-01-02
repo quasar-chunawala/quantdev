@@ -3,6 +3,7 @@ title: "A deep-dive into Anthony William's lock-free `atomic<shared_ptr<T>>` des
 author: "`dev::author`"
 date: "2026-08-16"
 categories: [C++]
+subcategory: "Concurrency"
 toc: true
 toc-depth: 3
 ---

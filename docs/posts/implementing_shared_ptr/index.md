@@ -2,7 +2,8 @@
 title: "Implementing `std::shared_ptr`"
 author: "`dev::author`"
 date: "2025-04-21"
-categories: [C++]      
+categories: [C++]
+subcategory: "Resource Management"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

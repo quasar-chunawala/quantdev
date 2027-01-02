@@ -2,7 +2,8 @@
 title: "C++ 26 Reflections"
 author: "`dev::author`"
 date: "2026-03-13"
-categories: [C++]      
+categories: [C++]
+subcategory: "Templates & Metaprogramming"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

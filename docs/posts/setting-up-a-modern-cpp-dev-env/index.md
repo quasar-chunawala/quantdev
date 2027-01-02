@@ -2,7 +2,8 @@
 title: "Setting up a modern C++ dev environment"
 author: "`dev::author`"
 date: "2026-05-09"
-categories: [C++]      
+categories: [C++]
+subcategory: "Build & Tooling"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

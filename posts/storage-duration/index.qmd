@@ -2,7 +2,8 @@
 title: "Storage Duration and Linkage in C++"
 author: "`dev::author`"
 date: "2025-12-22"
-categories: [C++]      
+categories: [C++]
+subcategory: "Language Fundamentals"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

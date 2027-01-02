@@ -3,6 +3,7 @@ title: "`flat_map` internals"
 author: "`dev::author`"
 date: "2026-08-30"
 categories: [C++]
+subcategory: "Standard Library Internals"
 toc: true
 toc-depth: 3
 filters:

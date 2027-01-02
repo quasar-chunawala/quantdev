@@ -2,7 +2,8 @@
 title: "Move semantics and perfect forwarding"
 author: "`dev::author`"
 date: "2025-12-23 "
-categories: [C++]      
+categories: [C++]
+subcategory: "Resource Management"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

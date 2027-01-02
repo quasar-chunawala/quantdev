@@ -2,7 +2,8 @@
 title: "What does it mean for a type `T` to be trivially copyable?"
 author: "`dev::author`"
 date: "2026-08-19"
-categories: [C++]      
+categories: [C++]
+subcategory: "Language Fundamentals"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3

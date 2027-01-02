@@ -2,7 +2,8 @@
 title: "Rule of Five"
 author: "`dev::author`"
 date: "2024-12-27"
-categories: [C++]      
+categories: [C++]
+subcategory: "Resource Management"
 image: "cpp.jpg"
 toc: true
 toc-depth: 3
